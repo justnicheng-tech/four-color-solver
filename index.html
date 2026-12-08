@@ -111,6 +111,7 @@
     <div class="card">
       <h2>1. 內建魔王題庫</h2>
       <div class="btn-group">
+        <button onclick="loadPreset('branchClosure')" class="primary">十一點 · 分支合併</button>
         <button onclick="loadPreset('fritsch')">Fritsch 圖 (10V)</button>
         <button onclick="loadPreset('icosahedron')">二十面體 (13V)</button>
         <button onclick="loadPreset('kempe')">肯普陷阱圖 (13V)</button>
@@ -240,6 +241,32 @@ localePatterns.push(
   [/自動使用外三角形 (.*?)，I = (.*?)。/gu,"Selected outer triangle $1, with I = $2."],
   [/自動新增外點 (.*?)，外框 (.*?)，I = (.*?)。/gu,"Added outer vertex $1. Outer face: $2. I = $3."]
 );
+Object.assign(localePhrases,{
+  "十一點 · 分支合併":"11 vertices · Branch merge",
+  "十一點分支合併":"11-vertex branch merge",
+  "原始局面 · 只有起手四色":"Initial state · Only the four starting colors",
+  "起手遮罩。其餘未定點從 1111 開始。":"Starting masks. Unresolved vertices begin at 1111.",
+  "這一輪所有公式都使用上輪遮罩，最後同步更新。":"This round reads the previous masks and updates them together.",
+  "沒有位元再變化，已到固定點。":"No bits changed. The masks reached a fixed point.",
+  "合併草稿 · 每個點各自做 OR。":"Merge drafts · OR the masks for each vertex.",
+  "V7 仍可用 3 或 4，V9 的色 1 在兩份草稿都消失。":"V7 can still use 3 or 4. Both drafts rule out color 1 at V9.",
+  "合併後尚未決定 V7。":"V7 is still undecided after the merge.",
+  "拖曳頂點可調整位置，前後切步驟會保留位置。":"Drag vertices to reposition them. Positions are kept while stepping.",
+  "2-SAT 落色 · 將這一步的選擇及其蘊涵同時填入。":"2-SAT assignment · Apply this choice and its implications together.",
+  "縮小":"narrowed",
+  "三角形 ":"Triangle ",
+  " 已定 ":" is fixed at "
+});
+localePatterns.push(
+  [/共同推導 · 第 (\d+) 輪/gu,"Shared propagation · Round $1"],
+  [/草稿 (\d+) · 暫設 (.*?)。正式圖仍保留兩個候選。/gu,"Draft $1 · Assume $2. Both candidates remain in the main state."],
+  [/草稿 (\d+) · (.*?) · 第 (\d+) 輪/gu,"Draft $1 · $2 · Round $3"],
+  [/保存草稿 (\d+) 的結果，再回到共同局面。下一份草稿從同一份遮罩開始。/gu,"Save draft $1 and return to the shared masks for the next draft."],
+  [/選一套完整填法 · 採用 (.*?) 的草稿。剩餘未定點皆為二選一，由 2-SAT 核對這個分支有解。/gu,"Construct a coloring · Use draft $1. Each remaining vertex has two candidates, and 2-SAT confirms this branch is satisfiable."],
+  [/完成 · (\d+) 點、(\d+) 條邊全部核對通過。/gu,"Complete · $1 vertices and $2 edges verified."],
+  [/占滿 ([01]{4})/gu,"uses both colors in $1"],
+  [/← 由 ([01]{4}) 縮小/gu,"← narrowed from $1"]
+);
 const orderedPhrases = Object.entries(localePhrases).sort((a,b)=>b[0].length-a[0].length);
 const localeBindings = new Map();
 let language = "zh-Hant";
@@ -284,7 +311,191 @@ function initLanguage() {
   applyLanguage(saved);
 }
 
+const branchDemo=(()=>{
+  const COLORS=[1,2,3,4];
+  const maskText=m=>toBin(m);
+  const pop=m=>popcount(m);
+  const bits=m=>COLORS.map(k=>1<<(k-1)).filter(b=>m&b);
+  const color=b=>Math.log2(b)+1;
+  function groups(g,v){
+    const near=[...g.get(v)], result=[];
+    for(let a=0;a<near.length;a++)for(let b=a+1;b<near.length;b++){
+      if(!g.get(near[a]).has(near[b]))continue;
+      result.push([near[a],near[b]]);
+      for(let c=b+1;c<near.length;c++)if(g.get(near[a]).has(near[c])&&g.get(near[b]).has(near[c]))result.push([near[a],near[b],near[c]]);
+    }
+    return result;
+  }
+
+  const eleven = {"outer": ["V0", "V1", "T"], "i": "V2", "start": {"V0": 1, "V1": 2, "V2": 3, "T": 4}, "edges": [["V0", "V1"], ["V1", "V2"], ["V0", "V2"], ["V0", "V7"], ["V1", "V7"], ["V2", "V8"], ["V0", "V8"], ["V6", "V8"], ["V0", "V6"], ["V1", "V8"], ["V4", "V8"], ["V1", "V4"], ["V8", "V9"], ["V4", "V9"], ["V3", "V8"], ["V3", "V9"], ["V3", "V6"], ["V4", "V7"], ["V6", "V7"], ["V5", "V9"], ["V3", "V5"], ["V7", "V9"], ["V5", "V7"], ["V5", "V6"], ["V0", "T"], ["V1", "T"], ["V2", "T"]], "name": "十一點分支合併", "demo": "branch-closure"};
+  const singleton=m=>m!==0&&(m&(m-1))===0;
+  function localClosure(p,g,seed){
+    let m=seed?new Map(seed):new Map([...g.keys()].map(v=>[v,Object.hasOwn(p.start,v)?1<<(p.start[v]-1):15]));
+    if(p.given!==undefined){
+      if(!p.given||typeof p.given!=="object"||Array.isArray(p.given))throw Error("given 須為點名到色號的物件。");
+      for(const [v,c] of Object.entries(p.given)){
+        if(!g.has(v)||!COLORS.includes(c)||Object.hasOwn(p.start,v)&&p.start[v]!==c)throw Error("given 有不合法的點或色號。");
+        m.set(v,1<<(c-1));
+      }
+    }
+    const pending=[...m.values()].filter(x=>!singleton(x)).length;
+    const frames=[{m,lines:[],text:"起手遮罩。其餘未定點從 1111 開始。"}];
+    const cliques=[],pairs=new Map();
+    for(const a of g.keys()){
+      pairs.set(a,groups(g,a).filter(group=>group.length===2));
+      for(const [b,c] of pairs.get(a))if(a<b&&a<c)cliques.push([a,b,c]);
+    }
+    for(let round=1;round<=3*pending+1;round++){
+      const next=new Map(m), lines=[];
+      for(const [v,near] of g){
+        const old=m.get(v);
+        let remove=0;
+        const reason=[];
+        for(const w of near)if(singleton(m.get(w))&&(old&m.get(w))){
+          remove|=m.get(w);reason.push(w+" 已定 "+maskText(m.get(w)));
+        }
+        for(const pair of pairs.get(v)){
+          const combined=m.get(pair[0])|m.get(pair[1]);
+          if(pop(combined)===2&&(old&combined)){
+            remove|=combined;reason.push(pair.join("–")+" 占滿 "+maskText(combined));
+          }
+        }
+        for(const nodes of cliques){
+          if(nodes.includes(v))continue;
+          const union=nodes.reduce((total,w)=>total|m.get(w),0);
+          if(pop(union)!==3)continue;
+          const outside=nodes.filter(w=>!near.has(w)).reduce((total,w)=>total|m.get(w),0);
+          const forbidden=union&(~outside&15);
+          if(!(old&forbidden))continue;
+          remove|=forbidden;
+          reason.push("三角形 "+nodes.join("–")+"："+maskText(union)+" AND NOT₄ "+maskText(outside)+" = "+maskText(forbidden));
+        }
+        const updated=old&(~remove&15);
+        if(updated!==old){
+          next.set(v,updated);
+          lines.push({v,text:v+" = "+maskText(old)+" AND NOT₄ "+maskText(remove)+" = "+maskText(updated)+"\n  "+reason.join("；")});
+        }
+      }
+      m=next;
+      const dead=[...m].find(([,x])=>!x);
+      const badTriangle=cliques.find(nodes=>pop(nodes.reduce((total,w)=>total|m.get(w),0))<3);
+      if(dead||badTriangle){
+        frames.push({m,lines,text:dead?dead[0]+" 的候選已空。":"三角形 "+badTriangle.join("–")+" 的候選聯集少於三色。"});
+        return {frames,m,error:"遮罩推導得到矛盾。",bound:3*pending+1};
+      }
+      frames.push({m,lines,text:lines.length?"這一輪所有公式都使用上輪遮罩，最後同步更新。":"沒有位元再變化，已到固定點。"});
+      if(!lines.length)break;
+    }
+    return {frames,m,bound:3*pending+1};
+  }
+
+  function branchClosure(p,g,base,v){
+    if(base.error||pop(base.m.get(v)||0)!==2)throw Error("示範圖的分支點必須正好有兩個候選色。");
+    const choices=bits(base.m.get(v));
+    const frames=base.frames.map((frame,i)=>({...frame,
+      text:(i===0?"原始局面 · 只有起手四色":"共同推導 · 第 "+i+" 輪")+"\n"+frame.text
+    }));
+    const branches=choices.map((b,i)=>{
+      const c=color(b);
+      const result=localClosure({...p,given:{...p.given,[v]:c}},g,base.m);
+      frames.push({m:result.frames[0].m,text:"草稿 "+(i+1)+" · 暫設 "+v+"="+c+"。正式圖仍保留兩個候選。",
+        lines:[{v,text:"M["+v+"] = "+maskText(base.m.get(v))+" AND "+maskText(b)+" = "+maskText(b)}]});
+      for(const [j,frame] of result.frames.slice(1).entries()){
+        frames.push({...frame,text:"草稿 "+(i+1)+" · "+v+"="+c+" · 第 "+(j+1)+" 輪\n"+frame.text});
+      }
+      if(i+1<choices.length)frames.push({m:base.m,lines:[],text:"保存草稿 "+(i+1)+" 的結果，再回到共同局面。下一份草稿從同一份遮罩開始。"});
+      return result;
+    });
+    const live=branches.filter(branch=>!branch.error);
+    const m=new Map([...g.keys()].map(w=>[w,live.reduce((acc,branch)=>acc|branch.m.get(w),0)]));
+    const lines=[...g.keys()].map(w=>({v:w,text:"M["+w+"] = "+branches.map(branch=>maskText(branch.error?0:branch.m.get(w))).join(" OR ")+" = "+maskText(m.get(w))+(m.get(w)!==base.m.get(w)?"  ← 由 "+maskText(base.m.get(w))+" 縮小":"")}));
+    frames.push({m,lines,merge:true,text:"合併草稿 · 每個點各自做 OR。\nV7 仍可用 3 或 4，V9 的色 1 在兩份草稿都消失。"});
+    const mergeStep=frames.length-1;
+    const finish=live.map(branch=>({branch,sat:matrixClosure(g,branch.m)}))
+      .find(({sat})=>sat.solution);
+    if(finish){
+      const {branch,sat}=finish;
+      const c=color(branch.m.get(v));
+      frames.push({m:branch.m,lines:[],text:"選一套完整填法 · 採用 "+v+"="+c+" 的草稿。剩餘未定點皆為二選一，由 2-SAT 核對這個分支有解。"});
+      for(const assignment of sat.assignments){
+        frames.push({...assignment,text:"2-SAT 落色 · 將這一步的選擇及其蘊涵同時填入。"});
+      }
+      if(!p.edges.every(([a,b])=>sat.solution.get(a)!==sat.solution.get(b)))throw Error("最終填法未通過逐邊核對。");
+      frames.push({m:sat.solution,lines:[...sat.solution].map(([w,mask])=>({v:w,text:w+" = 色 "+color(mask)+"　"+maskText(mask)})),
+        text:"完成 · "+g.size+" 點、"+p.edges.length+" 條邊全部核對通過。",complete:true});
+    }
+    return {frames,m,mergeStep,error:!live.length?"兩份草稿都矛盾。":null};
+  }
+
+  function matrixClosure(g,m){
+    const wide=[...m].filter(([,mask])=>pop(mask)>2);
+    if(wide.length)return {error:"還有三色以上的點："+wide.map(([v,k])=>v+"="+maskText(k)).join("、")+"。本頁保留這個局面，等候新的刪色規則。"};
+    const vars=[...m].filter(([,mask])=>pop(mask)===2).map(([v,mask])=>({v,colors:bits(mask)}));
+    const ids=new Map(vars.map(({v},i)=>[v,i]));
+    const labels=vars.flatMap(({v,colors})=>colors.map(c=>v+"="+color(c)));
+    const bit=i=>1n<<BigInt(i);
+    let rows=labels.map((_,i)=>bit(i));
+    for(const [v,i] of ids)for(const w of g.get(v)){
+      const j=ids.get(w);
+      if(j===undefined||j<=i)continue;
+      for(const c of bits(m.get(v)&m.get(w))){
+        const a=2*i+vars[i].colors.indexOf(c), b=2*j+vars[j].colors.indexOf(c);
+        rows[a]|=bit(b^1);rows[b]|=bit(a^1);
+      }
+    }
+    const frames=[{rows,reach:labels.length>1?1:0}];
+    while(frames.at(-1).reach<labels.length-1){
+      const next=rows.map(row=>rows.reduce((union,other,j)=>row&bit(j)?union|other:union,0n));
+      frames.push({rows:next,reach:frames.at(-1).reach*2});
+      if(next.every((row,i)=>row===rows[i]))break;
+      rows=next;
+    }
+    const last=frames.at(-1).rows;
+    const contradictions=vars.filter((_,i)=>(last[2*i]&bit(2*i+1))&&(last[2*i+1]&bit(2*i)));
+    if(contradictions.length)return {frames,labels,last,contradictions,bit};
+    let selected=0n;
+    const solution=new Map(m),assignments=[];
+    for(let i=0;i<vars.length;i++){
+      if(selected&(bit(2*i)|bit(2*i+1)))continue;
+      const first=selected|last[2*i];
+      const conflicts=vars.some((_,j)=>(first&bit(2*j))&&(first&bit(2*j+1)));
+      const added=(conflicts?last[2*i+1]:last[2*i])&~selected;
+      selected|=added;
+      const lines=[];
+      for(let j=0;j<labels.length;j++)if(added&bit(j)){
+        const {v,colors}=vars[j>>1];
+        solution.set(v,colors[j&1]);
+        lines.push({v,text:labels[j]+"　"+maskText(colors[j&1])});
+      }
+      assignments.push({m:new Map(solution),lines});
+    }
+    return {frames,labels,last,contradictions,bit,solution,assignments};
+  }
+  function history(graph){
+    const adj=new Map();
+    for(const [a,b] of graph.edges){
+      for(const v of [a,b])if(!adj.has(v))adj.set(v,new Set());
+      adj.get(a).add(b);
+      adj.get(b).add(a);
+    }
+    const result=branchClosure(graph,adj,localClosure(graph,adj),"V7");
+    return result.frames.map(frame=>{
+      const [title,...explanation]=frame.text.split("\n");
+      return {
+        title,
+        formula:[...explanation,...frame.lines.map(line=>line.text)].join("\n"),
+        masks:Object.fromEntries(frame.m),
+        focusNode:frame.complete?null:frame.merge?"V9":frame.lines.find(line=>line.v==="V9")?.v||frame.lines[0]?.v||"V7",
+        deps:frame.merge?"合併後尚未決定 V7。":"拖曳頂點可調整位置，前後切步驟會保留位置。",
+        status:frame.complete?"ok":null
+      };
+    });
+  }
+  return {graph:eleven,history};
+})();
+
 const PRESETS = {
+  branchClosure: branchDemo.graph,
   fritsch: {
     name: "Fritsch 圖 (10V)",
     outer: ["U", "V", "T"],
@@ -1061,8 +1272,9 @@ window.stepDelta = function(d) { window.stepTo(currentStepIdx + d); };
 
 window.rebuildHistory = function() {
   if (!currentGraph) return;
-  historySteps = solveGraphEngine(currentGraph, false);
-  currentStepIdx = historySteps.length - 1;
+  const showBranch=currentGraph.demo==="branch-closure";
+  historySteps=showBranch?branchDemo.history(currentGraph):solveGraphEngine(currentGraph,false);
+  currentStepIdx=showBranch?0:historySteps.length-1;
   localize(document.getElementById("stats-indicator"),
     "頂點：" + Object.keys(nodePositions).length + " | 邊數：" + currentGraph.edges.length);
   updateUI();
