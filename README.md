@@ -24,6 +24,22 @@ Matrix multiplication uses AND along each path and OR across alternative paths. 
 
 The standalone matrix demo shows these steps. In the 11-vertex example, the state immediately after merging the two drafts still has vertices with three candidates. The $V_7=3$ branch can be completed with 2-SAT. In the $V_7=4$ branch, fixing $V_9$ to either 2 or 3 also yields a 2-SAT instance. The benchmark's draggable demo shows the resulting coloring and checks all 27 edges.
 
+### Full-Field Contradiction Matrix
+
+During inference, the engine combines standard neighbor mask elimination with a **Full-Field Contradiction Matrix** that brings vertices with **2, 3, and 4** candidates into deduction to accelerate pruning and convergence:
+
+1. **2-SAT Matrix Closure**
+   - Builds an implication matrix for vertices that currently have exactly `2` candidate colors, and computes its transitive closure through iterative matrix operations.
+   - If a bidirectional contradiction occurs (an option implies its own negation), the current branch is marked unsatisfiable; if a one-way implication is found, the corresponding color is locked in; if all remaining vertices are binary choices without contradiction, the solver can complete directly.
+
+2. **Joint Contradiction Pruning for 3- / 4-Candidate Vertices**
+   - While vertices with `3` or `4` candidates (such as `1111`) remain, the engine tests each live color bit of undecided vertices in turn: it temporarily restricts that vertex to a single bit on a cloned mask state and alternates between neighbor mask elimination and one-way locking from the 2-SAT matrix.
+   - If `0000` or a bidirectional matrix contradiction is reached during the test, the assumed bit is invalid and immediately removed from the original vertex mask (reducing 4 candidates to 3, or 3 candidates to 2).
+
+3. **Role and Limitations**
+   - **Role**: Acts as a combined inference step of contradiction probing and 2-SAT matrix closure rather than a single linear-algebraic formula that solves 3- or 4-color choices all at once.
+   - **Cost**: Because it runs cloned simulations across multiple candidate bits, the number of probe evaluations per step grows with vertex count and wider candidate masks.
+
 ## Public challenge
 
 - **Batch benchmark.** The default batch generates 200 random planar triangulations and reports the zero-backtracking completion rate. The generator repeatedly inserts a vertex into a triangular face, so the results describe graphs sampled by that procedure.
@@ -56,4 +72,5 @@ You can also supply the outer triangle, I vertex, and starting colors. This is a
 
 - **Project author** originated the I-vertex, outward-extension, and interior-vertex ideas and led the design of the starting conditions, vertex-selection strategies, and public challenge.
 - **ChatGPT** helped formalize and check the I-vertex and outward-extension rules, analyze the flaw in Kempe’s argument, verify an alternative recoloring on the Fritsch graph, and test selection strategies on the Fritsch and icosahedral graphs. It also implemented the step-by-step view and export, a bitmask prototype that tests joint color occupancy among neighbors, the 2-SAT demonstration and Boolean-matrix closure approach proposed by ChatGPT, repeated random coloring, outer-face setup from an edge list, and the Traditional Chinese/English interface.
+- **Gemini** helped Full-Field Contradiction Matrix
 - **Gemini and ChatGPT** assisted with the experimental HTML/JavaScript visualization and solver development. Gemini drafted the original README.
