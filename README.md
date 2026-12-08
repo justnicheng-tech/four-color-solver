@@ -3,7 +3,7 @@
 這是一個基於**「I 點拓撲降維（I-Point Topological Reduction）」**與**「4-Bit 位元遮罩反證（Bitmask Lookahead）」**的平面圖四著色實驗性推導引擎。
 
 👉 **線上直接挑戰（免安裝，純瀏覽器運算）：**  
-`https://justnicheng.github.io/four-color-solver/`
+`https://justnicheng-tech.github.io/four-color-solver/`
 
 ---
 
