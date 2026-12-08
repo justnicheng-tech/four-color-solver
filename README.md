@@ -1,57 +1,45 @@
-# 四色位元推導引擎 (4-Bit Planar 4-Coloring Solver)
+# 4-Bit Planar 4-Coloring Solver
 
-這是一個基於**「I 點拓撲降維（I-Point Topological Reduction）」**與**「4-Bit 位元遮罩反證（Bitmask Lookahead）」**的平面圖四著色實驗性推導引擎。
+[繁體中文](README.zh-TW.md) · [Try the online challenge](https://justnicheng-tech.github.io/four-color-solver/)
 
-👉 **線上直接挑戰（免安裝，純瀏覽器運算）：**  
-`https://justnicheng-tech.github.io/four-color-solver/`
+This browser-based experiment uses a four-bit mask to track the available colors at each vertex. It tests whether local inference and color-selection rules can complete a planar graph coloring without backtracking.
 
----
+## How the solver proceeds
 
-## 🧠 核心推導原理
+1. **Set the outer face and I vertex.** The three corners in `outer` form the outer triangle. The interior vertex `i` is adjacent to all three corners. These four vertices are pairwise adjacent, so their starting colors can be fixed to four distinct labels. Given a verified outer triangle `ABC`, the app can add a vertex `T` outside it, join `T` to all three corners, and use `ABT` as the new outer triangle with `C` as the I vertex. All original edges are retained.
+2. **Eliminate candidate colors.** An unresolved vertex starts with mask `1111`. A fixed neighbor eliminates its color from that mask. With one-layer probing enabled, the solver assumes a candidate color and propagates the constraints. If a mask reaches `0000`, the assumed color is eliminated.
+3. **Continue when inference stalls.** If every unresolved vertex has exactly two candidates, the remaining constraints can be passed to 2-SAT. Otherwise, the solver can select a vertex with the most unresolved neighbors, favor the color of the third outer vertex or choose a surviving color at random, and resume propagation.
 
-本專案試圖擺脫傳統暴力窮舉，透過三層結構化收斂來求解任意平面圖的四著色問題：
+## Public challenge
 
-1. **I 點拓撲降維（Outer + Unique I-Point）**  
-   定義外圍點、`I 點`（至少接觸 4 個外圍點的內部樞紐）與孤點。透過外包三角框 `outer`（3 點）與唯一樞紐 `i`（1 點），將任意平面圖縮減並鎖定起手四色邊界。
-2. **4-Bit 位元遮罩排除 ＋ 單層反證試位元（1-Layer Lookahead）**  
-   每個未知頂點以 `1111`（4 個 bit 代表 4 種顏色）初始化，透過位元運算（`AND` / `NOT₄`）同步傳播鄰點限制；當直接消除停滯時，啟動單層反證假設，提前剔除會導致遠方頂點變成 `0000`（無色可填）的死路位元。
-3. **最高影響力破對稱 ＋ 2-SAT 收尾**  
-   當局部死路清光、系統因高度對稱而陷入平行活路平手時，挑選未定鄰點最多的樞紐頂點給予優先色打破對稱，循環推進直到全圖唯一確定，或收斂為線性可解的 **2-SAT** 子問題。
+- **Batch benchmark.** The default batch generates 200 random planar triangulations and reports the zero-backtracking completion rate. The generator repeatedly inserts a vertex into a triangular face, so the results describe graphs sampled by that procedure.
+- **Custom graph.** Paste an edge list to have the app look for a verifiable triangular outer face and add an outer vertex if needed. You can also provide `outer`, `i`, and `start` explicitly. The edge bound, `K5` subgraph check, and starting-color check catch some invalid inputs. Confirm planarity separately when reporting a case.
+- **Report a dead end.** If a valid planar graph reaches mask `0000` in strict zero-backtracking mode, share the graph link, solver settings, and exported steps. For a randomized run, include the original step log. The link loads the graph, and a new run may make different choices.
 
----
+A counterexample here concerns the **zero-backtracking strategy**. It shows that a particular sequence of choices reached a dead end. The Four-Color Theorem concerns the existence of at least one valid four-coloring.
 
-## 🎯 公開挑戰：歡迎來找反例！
+### JSON input
 
-網頁預設開啟**「嚴格零回溯模式（Zero-Backtrack Mode）」**，誠摯邀請數學與演算法同好前來測試這套單線推理規則的極限：
+Supply only the edges to let the app try to choose the starting configuration.
 
-* **方式一（一鍵壓力轟炸）**：使用左側「自動化壓力測試跑分機」，單次可連續生成 200 張不對稱隨機平面三角剖分圖進行轟炸測試。
-* **方式二（手寫魔王 JSON）**：在左下角貼入自訂平面圖（內建歐拉公式 \(E \le 3V-6\)、\(K_5\) 子圖與起手衝突安檢門，防止非平面圖干擾）。
-* **反例判定條件**：只要任何一張**合法平面圖**在嚴格零回溯模式下撞出 `0000`（無色可填），網頁會立刻跳出「發現反例」橫幅，可點右上角「複製挑戰 / 反例分享網址」一鍵生成重現連結並回報。
+```json
+{"edges":[["A","B"],["B","C"],["C","A"]]}
+```
 
-### 輸入 JSON 規格範例
+You can also supply the outer triangle, I vertex, and starting colors. This is a complete four-vertex example.
 
 ```json
 {
-  "name": "二十面體 (13V)",
-  "outer": ["N", "A0", "T"],
-  "i": "A1",
-  "edges": [
-    ["N", "T"], ["A0", "T"], ["A1", "T"], ["N", "A0"], ["N", "A1"], ["A0", "A1"]
-  ],
-  "start": {
-    "N": 1,
-    "A0": 2,
-    "A1": 3,
-    "T": 4
-  }
+  "name": "Four-vertex starting configuration",
+  "outer": ["A", "B", "T"],
+  "i": "C",
+  "edges": [["A","B"], ["A","C"], ["A","T"], ["B","C"], ["B","T"], ["C","T"]],
+  "start": {"A":1, "B":2, "C":3, "T":4}
 }
 ```
-*(完整邊列表請見網頁內建題庫)*
 
----
+## Credits
 
-## 🤝 協作與致謝 (Credits)
-
-* **數學模型、I 點拓撲證明與核心推導規則設計**：專案作者（原創構想）
-* **邏輯驗證**：Chatgpt
-* **HTML / JavaScript 前端視覺化引擎與演算法實作**：由 **ChatGPT** 與 **Gemini** 協作開發完成
+- **Project author** originated the I-vertex, outward-extension, and interior-vertex ideas and led the design of the starting conditions, vertex-selection strategies, and public challenge.
+- **ChatGPT** helped formalize and check the I-vertex and outward-extension rules, analyze the flaw in Kempe’s argument, verify an alternative recoloring on the Fritsch graph, and test selection strategies on the Fritsch and icosahedral graphs. It also implemented the step-by-step view and export, a bitmask prototype that tests joint color occupancy among neighbors, the 2-SAT demonstration, repeated random coloring, outer-face setup from an edge list, and the Traditional Chinese/English interface.
+- **Gemini and ChatGPT** assisted with the experimental HTML/JavaScript visualization and solver development. Gemini drafted the original README.
