@@ -154,15 +154,15 @@
         <label>
           推理強度：
           <select id="rule-mode" onchange="rebuildHistory()">
-            <option value="lookahead" selected>遮罩排除 ＋ 反證試位元 (推薦)</option>
-            <option value="basic">僅遮罩排除＋鄰點占色 (基礎)</option>
+            <option value="lookahead" selected>遮罩排除 ＋ Matrix 優先 ＋ 反證試位元 (推薦)</option>
+            <option value="basic">僅遮罩排除＋鄰點占色＋Matrix</option>
           </select>
         </label>
         <label>
           遇平手破對稱策略：
           <select id="tie-mode" onchange="rebuildHistory()">
             <option value="preferT" selected>優先選外點 T 的顏色 (決定性最佳解)</option>
-            <option value="random">最高影響點隨機給存活位元</option>
+            <option value="random">最高影響點隨機給存活位元 (僅限 2 或 3 候選)</option>
           </select>
         </label>
         <label>
@@ -226,7 +226,7 @@
 </div>
 
 <script>
-const localePhrases = {"四色位元推導引擎｜公開挑戰與壓力測試版": "Four-Color Bitmask Solver · Challenge and Benchmark", "四色位元推導引擎": "Four-Color Bitmask Solver", "可拖曳畫布 ＋ 自動化壓力跑分機": "Draggable graph · Automated benchmarks", "複製挑戰 / 反例分享網址": "Copy challenge link", "匯出完整推導與公式": "Export steps and formulas", "內建魔王題庫": "Built-in challenges", "Fritsch 圖": "Fritsch graph", "雙層二十面體": "Double icosahedron", "二十面體": "Icosahedron", "肯普陷阱圖": "Kempe trap", "嚴格平面": "Planar", "巴克球對偶圖": "Pentakis dodecahedron", "巴克球對偶": "Pentakis dodecahedron", "單張隨機平面圖：": "Random planar graph:", "點": "vertices", "生成並轟炸": "Generate and solve", "自動化壓力測試跑分機 (Benchmark)": "Batch benchmark", "連測": "Test", "張 (點數": "graphs (vertices", "一鍵連測並統計零回溯通關率": "Run benchmark and measure zero-backtrack success", "零回溯通關率": "Zero-backtrack success rate", "平均步數 / 點": "Average steps per vertex", "總耗時": "Elapsed time", "推導規則與挑戰模式": "Solver rules and challenge mode", "推理強度：": "Inference mode:", "遮罩排除 ＋ 反證試位元 (推薦)": "Mask elimination + contradiction probing (recommended)", "僅遮罩排除＋鄰點占色 (基礎)": "Mask elimination and neighbor colors (basic)", "遇平手破對稱策略：": "Symmetry-breaking strategy:", "優先選外點 T 的顏色 (決定性最佳解)": "Prefer the color of outer vertex T (deterministic)", "最高影響點隨機給存活位元": "Random candidate at the highest-impact vertex", "撞牆保護：": "Conflict handling:", "嚴格零回溯模式 (撞出 0000 立即舉報反例)": "Strict zero-backtracking (report a dead end at 0000)", "開啟安全氣囊 (撞牆自動存檔回溯)": "Backtrack automatically on conflict", "自訂題目 JSON (含平面安檢門)": "Custom graph JSON with planarity checks", "載入並執行安檢推導": "Validate and solve", "起手": "Start", "上一步": "Previous", "下一步": "Next", "看最終結果": "Final result", "重新執行平面彈簧展開": "Recompute the graph layout", "重整排版": "Reset layout", "步驟：": "Step:", "提示：滑鼠可直接拖曳任意圓點": "Drag any vertex to reposition it", "這一步的公式與動作": "Current step and formula", "所選點的依賴與剩餘問題": "Dependencies and remaining vertices", "色 ": "Color ", "JSON 格式不完整，必須包含 outer, i, edges, start。": "Incomplete JSON. Required fields: outer, i, edges, start.", "頂點數過少（至少需 4 個點）。": "At least four vertices are required.", "【安檢攔截：非平面圖】偵測到 K5 完全五點子圖！": "Nonplanar graph: contains a K5 subgraph.", "固定起手四色。其餘點從 1111 開始。": "Fix the four starting colors. All other vertices start at 1111.", "外框 outer=": "Outer face =", ", 唯一 I 點=": ", unique I vertex =", "起手邊界已鎖定，準備進行位元遮罩排除。": "The starting colors are fixed. Begin mask elimination.", " 已確定": " is fixed", "占滿 ": "All occupied colors: ", "遮罩排除：": "Mask elimination: ", "直接鄰點：": "Immediate neighbors: ", "撞牆回溯 ": "Backtrack after conflict ", "安全氣囊啟動": "Automatic backtracking", "觸發反例捕捉條件！": "A dead end was detected.", "推導完成！所有頂點皆已唯一確定": "Complete. Every vertex has a unique color.", "逐邊核對無衝突。": "Every edge passed validation.", "零回溯直接完成！": "Completed without backtracking.", "遮罩已穩定，交給 2-SAT 線性求解完成": "Masks stabilized. Solved using 2-SAT.", "(無跨邊衝突，直接任取)": "(No shared candidate colors across edges.)", "2-SAT 多項式時間求解通過，逐邊核對無誤！": "2-SAT solution verified on every edge.", "破除對稱後繼續傳播": "Continue propagation after breaking symmetry", "隨機不對稱三角剖分圖": "Random asymmetric triangulation", "壓測反例": "Benchmark dead end", "無剩餘未定點（已全數收斂完成）。": "No unresolved vertices remain.", "剩餘問題": "Remaining vertices", "頂點：": "Vertices: ", "邊數：": "Edges: ", "JSON 解析失敗：": "Could not parse or load JSON: ", "已複製專屬挑戰 / 反例網址！任何人打開此連結都會自動載入當前圖形。": "Challenge link copied. Opening it loads the current graph.", "步驟 ": "Step ", "、": ", "};
+const localePhrases = {"四色位元推導引擎｜公開挑戰與壓力測試版": "Four-Color Bitmask Solver · Challenge and Benchmark", "四色位元推導引擎": "Four-Color Bitmask Solver", "可拖曳畫布 ＋ 自動化壓力跑分機": "Draggable graph · Automated benchmarks", "複製挑戰 / 反例分享網址": "Copy challenge link", "匯出完整推導與公式": "Export steps and formulas", "內建魔王題庫": "Built-in challenges", "Fritsch 圖": "Fritsch graph", "雙層二十面體": "Double icosahedron", "二十面體": "Icosahedron", "肯普陷阱圖": "Kempe trap", "嚴格平面": "Planar", "巴克球對偶圖": "Pentakis dodecahedron", "巴克球對偶": "Pentakis dodecahedron", "單張隨機平面圖：": "Random planar graph:", "點": "vertices", "生成並轟炸": "Generate and solve", "自動化壓力測試跑分機 (Benchmark)": "Batch benchmark", "連測": "Test", "張 (點數": "graphs (vertices", "一鍵連測並統計零回溯通關率": "Run benchmark and measure zero-backtrack success", "零回溯通關率": "Zero-backtrack success rate", "平均步數 / 點": "Average steps per vertex", "總耗時": "Elapsed time", "推導規則與挑戰模式": "Solver rules and challenge mode", "推理強度：": "Inference mode:", "遮罩排除 ＋ Matrix 優先 ＋ 反證試位元 (推薦)": "Mask elimination + Matrix priority + contradiction probing (recommended)", "僅遮罩排除＋鄰點占色＋Matrix": "Mask elimination, neighbor colors, and Matrix", "遇平手破對稱策略：": "Symmetry-breaking strategy:", "優先選外點 T 的顏色 (決定性最佳解)": "Prefer the color of outer vertex T (deterministic)", "最高影響點隨機給存活位元 (僅限 2 或 3 候選)": "Random candidate at the highest-impact vertex (2 or 3 candidates only)", "撞牆保護：": "Conflict handling:", "嚴格零回溯模式 (撞出 0000 立即舉報反例)": "Strict zero-backtracking (report a dead end at 0000)", "開啟安全氣囊 (撞牆自動存檔回溯)": "Backtrack automatically on conflict", "自訂題目 JSON (含平面安檢門)": "Custom graph JSON with planarity checks", "載入並執行安檢推導": "Validate and solve", "起手": "Start", "上一步": "Previous", "下一步": "Next", "看最終結果": "Final result", "重新執行平面彈簧展開": "Recompute the graph layout", "重整排版": "Reset layout", "步驟：": "Step:", "提示：滑鼠可直接拖曳任意圓點": "Drag any vertex to reposition it", "這一步的公式與動作": "Current step and formula", "所選點的依賴與剩餘問題": "Dependencies and remaining vertices", "色 ": "Color ", "JSON 格式不完整，必須包含 outer, i, edges, start。": "Incomplete JSON. Required fields: outer, i, edges, start.", "頂點數過少（至少需 4 個點）。": "At least four vertices are required.", "【安檢攔截：非平面圖】偵測到 K5 完全五點子圖！": "Nonplanar graph: contains a K5 subgraph.", "固定起手四色。其餘點從 1111 開始。": "Fix the four starting colors. All other vertices start at 1111.", "外框 outer=": "Outer face =", ", 唯一 I 點=": ", unique I vertex =", "起手邊界已鎖定，準備進行位元遮罩排除。": "The starting colors are fixed. Begin mask elimination.", " 已確定": " is fixed", "占滿 ": "All occupied colors: ", "遮罩排除：": "Mask elimination: ", "直接鄰點：": "Immediate neighbors: ", "撞牆回溯 ": "Backtrack after conflict ", "安全氣囊啟動": "Automatic backtracking", "觸發反例捕捉條件！": "A dead end was detected.", "推導完成！所有頂點皆已唯一確定": "Complete. Every vertex has a unique color.", "逐邊核對無衝突。": "Every edge passed validation.", "零回溯直接完成！": "Completed without backtracking.", "遮罩已穩定，交給 2-SAT 線性求解完成": "Masks stabilized. Solved using 2-SAT.", "(無跨邊衝突，直接任取)": "(No shared candidate colors across edges.)", "2-SAT 多項式時間求解通過，逐邊核對無誤！": "2-SAT solution verified on every edge.", "破除對稱後繼續傳播": "Continue propagation after breaking symmetry", "隨機不對稱三角剖分圖": "Random asymmetric triangulation", "壓測反例": "Benchmark dead end", "無剩餘未定點（已全數收斂完成）。": "No unresolved vertices remain.", "剩餘問題": "Remaining vertices", "頂點：": "Vertices: ", "邊數：": "Edges: ", "JSON 解析失敗：": "Could not parse or load JSON: ", "已複製專屬挑戰 / 反例網址！任何人打開此連結都會自動載入當前圖形。": "Challenge link copied. Opening it loads the current graph.", "步驟 ": "Step ", "、": ", "};
 const localePatterns = [["偵測到自環邊 \\((.*?)\\)，不合法。", "Self-loop ($1) is invalid."], ["【安檢攔截：非平面圖】頂點 V=(\\d+)，邊數 E=(\\d+)，已超過平面圖歐拉極限 \\(3V-6 = (\\d+)\\)！", "Nonplanar graph: V=$1 and E=$2 exceed the planar edge bound (3V−6 = $3)."], ["【起手設定錯誤】相鄰點 (.*?) 與 (.*?) 在 start 中被設為相同顏色 \\((.*?)\\)！", "Invalid starting colors: adjacent vertices $1 and $2 both have color $3."], ["退回至 (.*?)，改試另一存活位元 ([01]+)", "Return to $1 and try the remaining bit $2."], ["撞出死路：(.*?) 候選成為 0000", "Dead end: $1 has mask 0000."], ["在嚴格零回溯模式下，(.*?) 無色可填！", "$1 has no available color in strict zero-backtracking mode."], ["反證試位元 (.*?) → (.*?) 成為 0000", "Contradiction probe: $1 → $2 reaches 0000."], ["假設 (.*?) 會導致 (.*?) 無色可填 \\(0000\\)。故排除 (.*?)：", "Assuming $1 leaves $2 with mask 0000. Eliminate $3: "], ["反證消除後 (.*)", "After contradiction elimination: $1"], ["剩餘 (\\d+) 個二選一點，化為 (\\d+) 條二元子句：", "$1 vertices with two candidates produce $2 binary clauses:"], ["破對稱給值：(.*?) 暫設為 ([01]+) \\(色 (\\d+)\\)", "Break symmetry: tentatively set $1 to $2 (color $3)."], ["遮罩已穩定，挑選影響最大點 (.*?)（(\\d+) 個未定鄰點）。", "Masks stabilized. Selected $1, with $2 unresolved neighbors."], ["M\\[(.*?)\\] 從 ([01]+) 暫設為 ([01]+)。", "Tentatively change M[$1] from $2 to $3."], ["零回溯全通關！連續 (\\d+) 張隨機圖全數單線秒殺，無任何一張撞出 0000。", "All $1 random graphs completed without backtracking or reaching mask 0000."], ["共 (\\d+)/(\\d+) 張零回溯通關，抓出 (\\d+) 張撞出 0000 的反例（點擊下方按鈕載入檢視）：", "$1/$2 graphs completed without backtracking. Select one of the $3 dead ends below to inspect it:"], ["尚有 (\\d+) 個未定點：", "$1 unresolved vertices:"], ["恭喜！你找到了單線零回溯反例！\\((.*?)\\) — 請點右上角「複製挑戰 / 反例分享網址」保存這張圖！", "Zero-backtracking dead end ($1). Use Copy challenge link to save this graph."], ["挑戰結果：共 (\\d+) 步完成推導！所有頂點合法 4-著色且通過逐邊驗證。", "Completed in $1 steps. The four-color assignment passed validation on every edge."]].map(([pattern, value]) => [new RegExp(pattern, "gu"), value]);
 Object.assign(localePhrases, {
   "只貼 edges 即可嘗試自動找外框。也可提供完整的 outer、i 和 start。":"Paste edges to try automatic outer-face selection. You can also supply outer, i, and start.",
@@ -498,33 +498,25 @@ const PRESETS = {
   branchClosure: branchDemo.graph,
   fritsch: {
     name: "Fritsch 圖 (10V)",
-    outer: ["U", "V", "T"],
-    i: "W",
     edges: [
       ["U","T"],["V","T"],["W","T"],["U","V"],["U","W"],["V","W"],
       ["U","A"],["U","B"],["U","E"],["V","D"],["V","E"],["W","B"],["W","C"],["W","D"],
       ["A","B"],["B","C"],["C","D"],["D","E"],["E","A"],
       ["X","A"],["X","B"],["X","C"],["X","D"],["X","E"]
-    ],
-    start: { U: 3, V: 2, W: 4, T: 1 }
+    ]
   },
   icosahedron: {
     name: "二十面體 (13V)",
-    outer: ["N", "A0", "T"],
-    i: "A1",
     edges: [
       ["N","T"],["A0","T"],["A1","T"],["N","A0"],["S","B0"],["A0","A1"],["B0","B1"],
       ["A0","B0"],["A1","B0"],["N","A1"],["S","B1"],["A1","A2"],["B1","B2"],["A1","B1"],
       ["A2","B1"],["N","A2"],["S","B2"],["A2","A3"],["B2","B3"],["A2","B2"],["A3","B2"],
       ["N","A3"],["S","B3"],["A3","A4"],["B3","B4"],["A3","B3"],["A4","B3"],["N","A4"],
       ["S","B4"],["A4","A0"],["B4","B0"],["A4","B4"],["A0","B4"]
-    ],
-    start: { N: 1, A0: 2, A1: 3, T: 4 }
+    ]
   },
   kempe: {
     name: "肯普陷阱圖 (Kempe Trap 13V - 嚴格平面)",
-    outer: ["Z", "Q0", "T"],
-    i: "Q1",
     edges: [
       ["Z","T"],["Q0","T"],["Q1","T"],["Z","Q0"],["Z","Q1"],["Q0","Q1"],
       ["Z","Q2"],["Z","Q3"],["Z","Q4"],
@@ -533,13 +525,10 @@ const PRESETS = {
       ["Q3","P2"],["Q3","P3"],["Q4","P3"],["Q4","P4"],["Q0","P4"],
       ["P0","P1"],["P1","P2"],["P2","P3"],["P3","P4"],["P4","P0"],
       ["C0","P0"],["C0","P1"],["C0","P2"],["C0","P3"],["C0","P4"]
-    ],
-    start: { Z: 1, Q0: 2, Q1: 3, T: 4 }
+    ]
   },
   doubleIco: {
     name: "雙層二十面體 (18V)",
-    outer: ["N", "A0", "T"],
-    i: "A1",
     edges: [
       ["N","T"],["A0","T"],["A1","T"],["N","A0"],["N","A1"],["A0","A1"],
       ["N","A2"],["N","A3"],["N","A4"],["A1","A2"],["A2","A3"],["A3","A4"],["A4","A0"],
@@ -549,12 +538,9 @@ const PRESETS = {
       ["B4","C3"],["B4","C4"],["B0","C4"],["C0","C1"],["C1","C2"],["C2","C3"],["C3","C4"],["C4","C0"],
       ["S","C0"],["S","C1"],["S","C2"],["S","C3"],["S","C4"]
     ],
-    start: { N: 1, A0: 2, A1: 3, T: 4 }
   },
   bucky: {
     name: "巴克球對偶圖 (Pentakis Dodecahedron 33V)",
-    outer: ["V0", "V1", "T"],
-    i: "F0",
     edges: [
       ["V0","T"],["V1","T"],["F0","T"],["V0","V1"],["V1","V2"],["V2","V3"],["V3","V4"],["V4","V0"],
       ["F0","V0"],["F0","V1"],["F0","V2"],["F0","V3"],["F0","V4"],
@@ -573,8 +559,7 @@ const PRESETS = {
       ["F9","V8"],["F9","V13"],["F9","V18"],["F9","V17"],["F9","V12"],
       ["F10","V9"],["F10","V14"],["F10","V19"],["F10","V18"],["F10","V13"],
       ["F11","V15"],["F11","V16"],["F11","V17"],["F11","V18"],["F11","V19"]
-    ],
-    start: { V0: 1, V1: 2, F0: 3, T: 4 }
+    ]
   }
 };
 
@@ -803,8 +788,8 @@ function solveGraphEngine(g, silentMode) {
   if (!silentMode) {
     steps.push({
       title: "0. 固定起手四色。其餘點從 1111 開始。",
-      formula: "外框 outer=[" + g.outer.join(", ") + "], 唯一 I 點=" + g.i + `\n` +
-        Object.entries(g.start).map(([k, c]) => k + " = " + toBin(colorToBit(c)) + " (色 " + c + ")").join(`\n`),
+      formula: "外框 outer=[" + g.outer.join(", ") + "], 唯一 I 點=" + g.i + "\n" +
+        Object.entries(g.start).map(([k, c]) => k + " = " + toBin(colorToBit(c)) + " (色 " + c + ")").join("\n"),
       focusNode: g.i,
       deps: "起手邊界已鎖定，準備進行位元遮罩排除。",
       masks: Object.assign({}, masks),
@@ -832,9 +817,9 @@ function solveGraphEngine(g, silentMode) {
           mObj[n] = nextM;
           changed = true;
           if (logSteps) {
-            const formula = "M[" + n + "] = " + toBin(prevM) + " AND NOT4 " + toBin(used) + " = " + toBin(nextM) + `\n` +
-              fixedNbs.map(s => s + " 已確定").join(`\n`) +
-              (fixedNbs.length > 1 ? `\n占滿 ` + toBin(used) : "");
+            const formula = "M[" + n + "] = " + toBin(prevM) + " AND NOT4 " + toBin(used) + " = " + toBin(nextM) + "\n" +
+              fixedNbs.map(s => s + " 已確定").join("\n") +
+              (fixedNbs.length > 1 ? "\n占滿 " + toBin(used) : "");
             record(
               "遮罩排除：" + n + " → " + toBin(nextM),
               formula,
@@ -849,9 +834,12 @@ function solveGraphEngine(g, silentMode) {
     return { conflict: null };
   }
 
-  function trySolve2SAT(mObj) {
+  // 對當前所有二選一點建立二元蘊涵矩陣並求傳遞閉包
+  function evaluateTwoBitMatrix(mObj) {
     const twoNodes = nodes.filter(n => popcount(mObj[n]) === 2);
-    if (twoNodes.length === 0) return { ok: true, assigned: {}, clausesText: [] };
+    if (twoNodes.length === 0) {
+      return { status: "none" };
+    }
 
     const varMap = {};
     const bitsPair = {};
@@ -863,63 +851,174 @@ function solveGraphEngine(g, silentMode) {
     });
 
     const N = twoNodes.length;
-    const imp = Array.from({ length: 2 * N }, () => []);
-    const addClause = (uIdx, uVal, vIdx, vVal) => {
-      const notU = uIdx * 2 + (uVal ? 1 : 0);
-      const yesV = vIdx * 2 + (vVal ? 0 : 1);
-      const notV = vIdx * 2 + (vVal ? 1 : 0);
-      const yesU = uIdx * 2 + (uVal ? 0 : 1);
-      imp[notU].push(yesV);
-      imp[notV].push(yesU);
-    };
-
+    const bit = i => 1n << BigInt(i);
+    let rows = Array.from({ length: 2 * N }, (_, i) => bit(i));
     const clausesText = [];
+
     for (const [u, v] of g.edges) {
       if (varMap[u] !== undefined && varMap[v] !== undefined) {
         const ui = varMap[u], vi = varMap[v];
         const ub0 = bitsPair[u][0], ub1 = bitsPair[u][1];
         const vb0 = bitsPair[v][0], vb1 = bitsPair[v][1];
-        if (ub0 === vb0) { addClause(ui, false, vi, false); if (!silentMode) clausesText.push("¬(" + u + "=" + bitToColor(ub0) + ") ∨ ¬(" + v + "=" + bitToColor(vb0) + ")"); }
-        if (ub0 === vb1) { addClause(ui, false, vi, true);  if (!silentMode) clausesText.push("¬(" + u + "=" + bitToColor(ub0) + ") ∨ ¬(" + v + "=" + bitToColor(vb1) + ")"); }
-        if (ub1 === vb0) { addClause(ui, true,  vi, false); if (!silentMode) clausesText.push("¬(" + u + "=" + bitToColor(ub1) + ") ∨ ¬(" + v + "=" + bitToColor(vb0) + ")"); }
-        if (ub1 === vb1) { addClause(ui, true,  vi, true);  if (!silentMode) clausesText.push("¬(" + u + "=" + bitToColor(ub1) + ") ∨ ¬(" + v + "=" + bitToColor(vb1) + ")"); }
+        const addImp = (a, b) => { rows[a] |= bit(b); };
+        if (ub0 === vb0) {
+          addImp(2 * ui, 2 * vi + 1);
+          addImp(2 * vi, 2 * ui + 1);
+          if (!silentMode) clausesText.push("¬(" + u + "=" + bitToColor(ub0) + ") ∨ ¬(" + v + "=" + bitToColor(vb0) + ")");
+        }
+        if (ub0 === vb1) {
+          addImp(2 * ui, 2 * vi);
+          addImp(2 * vi + 1, 2 * ui + 1);
+          if (!silentMode) clausesText.push("¬(" + u + "=" + bitToColor(ub0) + ") ∨ ¬(" + v + "=" + bitToColor(vb1) + ")");
+        }
+        if (ub1 === vb0) {
+          addImp(2 * ui + 1, 2 * vi + 1);
+          addImp(2 * vi, 2 * ui);
+          if (!silentMode) clausesText.push("¬(" + u + "=" + bitToColor(ub1) + ") ∨ ¬(" + v + "=" + bitToColor(vb0) + ")");
+        }
+        if (ub1 === vb1) {
+          addImp(2 * ui + 1, 2 * vi);
+          addImp(2 * vi + 1, 2 * ui);
+          if (!silentMode) clausesText.push("¬(" + u + "=" + bitToColor(ub1) + ") ∨ ¬(" + v + "=" + bitToColor(vb1) + ")");
+        }
       }
     }
 
-    const vis = new Array(2 * N).fill(false);
-    const order = [];
-    const dfs1 = (x) => {
-      vis[x] = true;
-      for (const y of imp[x]) if (!vis[y]) dfs1(y);
-      order.push(x);
-    };
-    for (let i = 0; i < 2 * N; i++) if (!vis[i]) dfs1(i);
-
-    const rev = Array.from({ length: 2 * N }, () => []);
-    for (let x = 0; x < 2 * N; x++) for (const y of imp[x]) rev[y].push(x);
-    const comp = new Array(2 * N).fill(-1);
-    let cid = 0;
-    const dfs2 = (x) => {
-      comp[x] = cid;
-      for (const y of rev[x]) if (comp[y] === -1) dfs2(y);
-    };
-    for (let i = 2 * N - 1; i >= 0; i--) {
-      if (comp[order[i]] === -1) { dfs2(order[i]); cid++; }
+    let reach = 1;
+    while (reach < 2 * N) {
+      const next = rows.map(row =>
+        rows.reduce((union, other, j) => (row & bit(j) ? union | other : union), 0n)
+      );
+      if (next.every((row, i) => row === rows[i])) break;
+      rows = next;
+      reach *= 2;
     }
 
+    for (let i = 0; i < N; i++) {
+      const b0ToB1 = Boolean(rows[2 * i] & bit(2 * i + 1));
+      const b1ToB0 = Boolean(rows[2 * i + 1] & bit(2 * i));
+      if (b0ToB1 && b1ToB0) {
+        return { status: "conflict", node: twoNodes[i], clausesText };
+      }
+    }
+
+    const forced = {};
+    const forcedLogs = [];
+    for (let i = 0; i < N; i++) {
+      const n = twoNodes[i];
+      const b0ToB1 = Boolean(rows[2 * i] & bit(2 * i + 1));
+      const b1ToB0 = Boolean(rows[2 * i + 1] & bit(2 * i));
+      if (b0ToB1 && !b1ToB0) {
+        forced[n] = bitsPair[n][1];
+        if (!silentMode) forcedLogs.push(n + "=" + bitToColor(bitsPair[n][0]) + " ⇒ " + n + "=" + bitToColor(bitsPair[n][1]) + "，鎖定 " + toBin(bitsPair[n][1]));
+      } else if (b1ToB0 && !b0ToB1) {
+        forced[n] = bitsPair[n][0];
+        if (!silentMode) forcedLogs.push(n + "=" + bitToColor(bitsPair[n][1]) + " ⇒ " + n + "=" + bitToColor(bitsPair[n][0]) + "，鎖定 " + toBin(bitsPair[n][0]));
+      }
+    }
+
+    const hasWideNodes = nodes.some(n => popcount(mObj[n]) > 2);
+    if (hasWideNodes) {
+      if (Object.keys(forced).length > 0) {
+        return { status: "forced", forced, forcedLogs, clausesText };
+      }
+      return { status: "none" };
+    }
+
+    let selected = 0n;
     const assigned = {};
     for (let i = 0; i < N; i++) {
-      if (comp[2 * i] === comp[2 * i + 1]) return { ok: false, clausesText };
-      const pickLow = comp[2 * i] > comp[2 * i + 1];
-      assigned[twoNodes[i]] = pickLow ? bitsPair[twoNodes[i]][0] : bitsPair[twoNodes[i]][1];
+      if (selected & (bit(2 * i) | bit(2 * i + 1))) continue;
+      const try0 = selected | rows[2 * i];
+      let conflict0 = false;
+      for (let j = 0; j < N; j++) {
+        if ((try0 & bit(2 * j)) && (try0 & bit(2 * j + 1))) { conflict0 = true; break; }
+      }
+      const chosenClosure = conflict0 ? rows[2 * i + 1] : rows[2 * i];
+      const added = chosenClosure & ~selected;
+      selected |= added;
+      for (let j = 0; j < 2 * N; j++) {
+        if (added & bit(j)) {
+          const v = twoNodes[j >> 1];
+          assigned[v] = bitsPair[v][j & 1];
+        }
+      }
     }
-    return { ok: true, assigned, clausesText };
+    return { status: "solved", assigned, twoCount: N, clausesText };
+  }
+
+  // 全場 Matrix（策略 3）：
+  // 1. 先跑二元蘊涵矩陣閉包（處理所有 2 候選點的強制與矛盾）
+  // 2. 若仍有 3 或 4 候選點，將「所有」未定點（含 2、3、4 候選）的每個存活位元納入
+  //    「遮罩傳播 + 二元蘊涵矩陣閉包」聯合反證：只要假設 M[v]=bit 會導致 0000 或矩陣閉包矛盾，
+  //    就立刻從 M[v] 剔除該位元（讓 4 候選降成 3 候選、3 候選降成 2 候選，全場收斂）。
+  function runFullFieldMatrixStep(mObj) {
+    const baseMat = evaluateTwoBitMatrix(mObj);
+    if (baseMat.status === "conflict" || baseMat.status === "solved" || baseMat.status === "forced") {
+      return baseMat;
+    }
+
+    // 對全場所有 popcount >= 2（包含 2、3、4 候選）做聯合矩陣反證剪枝
+    const orderedNodes = nodes
+      .filter(n => popcount(mObj[n]) >= 2)
+      .sort((a, b) => popcount(mObj[a]) - popcount(mObj[b]));
+
+    for (const n of orderedNodes) {
+      const curMask = mObj[n];
+      const curPop = popcount(curMask);
+      for (let k = 0; k < 4; k++) {
+        const testBit = 1 << k;
+        if (!(curMask & testBit)) continue;
+
+        const clone = Object.assign({}, mObj);
+        clone[n] = testBit;
+
+        // 迴圈執行「遮罩傳播 + 矩陣單向強制鎖定」直到穩定或撞出矛盾
+        let simConflictReason = null;
+        let simGuard = 0;
+        while (simGuard++ < 30) {
+          const propRes = propagate(clone, false);
+          if (propRes.conflict) {
+            simConflictReason = propRes.conflict + " 成為 0000";
+            break;
+          }
+          const subMat = evaluateTwoBitMatrix(clone);
+          if (subMat.status === "conflict") {
+            simConflictReason = "Matrix 閉包在 " + subMat.node + " 產生雙向矛盾";
+            break;
+          }
+          if (subMat.status === "forced") {
+            for (const [fk, fv] of Object.entries(subMat.forced)) {
+              clone[fk] = fv;
+            }
+            continue;
+          }
+          break;
+        }
+
+        if (simConflictReason) {
+          const nextMask = curMask & ~testBit;
+          return {
+            status: "pruned",
+            node: n,
+            prevMask: curMask,
+            prevPop: curPop,
+            removedBit: testBit,
+            nextMask: nextMask,
+            reason: simConflictReason
+          };
+        }
+      }
+    }
+
+    return { status: "none" };
   }
 
   const snapshotStack = [];
   let guard = 0;
 
   while (guard++ < 400) {
+    // 步驟 A：基本鄰點遮罩傳播
     let res = propagate(masks, !silentMode);
     if (res.conflict) {
       if (safetyMode === "backtrack" && snapshotStack.length > 0) {
@@ -940,6 +1039,88 @@ function solveGraphEngine(g, silentMode) {
       break;
     }
 
+    const maxBitsAfterProp = Math.max(...nodes.map(n => popcount(masks[n])));
+    if (maxBitsAfterProp === 1) {
+      record("🎉 推導完成！所有頂點皆已唯一確定", "逐邊核對無衝突。", g.i, "零回溯直接完成！", "ok");
+      if (silentMode) return { success: true, stepCount: stepCount, vertexCount: nodes.length };
+      break;
+    }
+
+    // 步驟 B：全場 Matrix 優先推導（涵蓋 2、3、4 候選點）
+    const matRes = runFullFieldMatrixStep(masks);
+    if (matRes.status === "conflict") {
+      if (safetyMode === "backtrack" && snapshotStack.length > 0) {
+        const snap = snapshotStack.pop();
+        masks = snap.masks;
+        record("⚠️ Matrix 撞牆回溯 (" + matRes.node + " 矛盾)", "退回至 " + snap.node + "，改試另一存活位元 " + toBin(snap.altBit), snap.node, "安全氣囊啟動");
+        masks[snap.node] = snap.altBit;
+        continue;
+      }
+      record(
+        "💥 Matrix 撞出死路：" + matRes.node + " 蘊涵雙向矛盾",
+        "在嚴格零回溯模式下，Matrix 蘊涵閉包發現 " + matRes.node + " 無合法顏色！",
+        matRes.node,
+        "觸發反例捕捉條件！",
+        "bounty"
+      );
+      if (silentMode) return { success: false, stepCount: stepCount, vertexCount: nodes.length };
+      break;
+    }
+    if (matRes.status === "solved") {
+      for (const [k, val] of Object.entries(matRes.assigned)) masks[k] = val;
+      record(
+        "✅ 全場 Matrix 推導完成（2-SAT 矩陣閉包求解）",
+        "全圖 " + matRes.twoCount + " 個二選一點，化為 " + matRes.clausesText.length + " 條二元子句：" + "\n" +
+        (matRes.clausesText.slice(0, 12).join("\n") || "(無跨邊衝突，直接任取)"),
+        g.i,
+        "Matrix 多項式時間求解通過，逐邊核對無誤！",
+        "ok"
+      );
+      if (silentMode) return { success: true, stepCount: stepCount, vertexCount: nodes.length };
+      break;
+    }
+    if (matRes.status === "forced") {
+      const firstForcedNode = Object.keys(matRes.forced)[0];
+      for (const [k, val] of Object.entries(matRes.forced)) masks[k] = val;
+      record(
+        "🔷 全場 Matrix 強制鎖定：" + Object.keys(matRes.forced).join("、"),
+        "Matrix 蘊涵矩陣發現單向必選位元：" + "\n" + matRes.forcedLogs.join("\n"),
+        firstForcedNode,
+        "Matrix 推導出確定色後，繼續進行遮罩傳播"
+      );
+      continue;
+    }
+    if (matRes.status === "pruned") {
+      masks[matRes.node] = matRes.nextMask;
+      record(
+        "🔷 全場 Matrix 剪枝（" + matRes.prevPop + "→" + popcount(matRes.nextMask) + " 候選）：M[" + matRes.node + "] 排除 " + toBin(matRes.removedBit),
+        "全場聯合矩陣反證：假設 M[" + matRes.node + "] = " + toBin(matRes.removedBit) + " 會導致 " + matRes.reason + "。\n" +
+        "M[" + matRes.node + "] = " + toBin(matRes.prevMask) + " AND NOT4 " + toBin(matRes.removedBit) + " = " + toBin(matRes.nextMask),
+        matRes.node,
+        "全場 Matrix 剪枝後 M[" + matRes.node + "]=" + toBin(matRes.nextMask) + "，繼續傳播"
+      );
+      if (matRes.nextMask === 0) {
+        if (safetyMode === "backtrack" && snapshotStack.length > 0) {
+          const snap = snapshotStack.pop();
+          masks = snap.masks;
+          record("⚠️ 撞牆回溯 (" + matRes.node + "=0000)", "退回至 " + snap.node + "，改試另一存活位元 " + toBin(snap.altBit), snap.node, "安全氣囊啟動");
+          masks[snap.node] = snap.altBit;
+          continue;
+        }
+        record(
+          "💥 撞出死路：" + matRes.node + " 候選成為 0000",
+          "在嚴格零回溯模式下，" + matRes.node + " 無色可填！",
+          matRes.node,
+          "觸發反例捕捉條件！",
+          "bounty"
+        );
+        if (silentMode) return { success: false, stepCount: stepCount, vertexCount: nodes.length };
+        break;
+      }
+      continue;
+    }
+
+    // 步驟 C：若推理模式開啟額外反證試位元（基本遮罩試探）
     let lookaheadEliminated = false;
     if (ruleMode === "lookahead") {
       for (const n of nodes) {
@@ -968,37 +1149,31 @@ function solveGraphEngine(g, silentMode) {
     }
     if (lookaheadEliminated) continue;
 
-    const maxBits = Math.max(...nodes.map(n => popcount(masks[n])));
-    if (maxBits === 1) {
-      record("🎉 推導完成！所有頂點皆已唯一確定", "逐邊核對無衝突。", g.i, "零回溯直接完成！", "ok");
-      if (silentMode) return { success: true, stepCount: stepCount, vertexCount: nodes.length };
+    // 步驟 D：全場 Matrix 皆無新進展時，才跑猜測（破對稱給值）
+    // 只從候選數等於 2 或 3（二選一或三選一）的頂點中挑選，排除 1111（4 候選）
+    const candidates2or3 = nodes.filter(n => {
+      const cnt = popcount(masks[n]);
+      return cnt === 2 || cnt === 3;
+    });
+
+    if (candidates2or3.length === 0) {
+      const remain1111 = nodes.filter(n => popcount(masks[n]) === 4);
+      record(
+        "⏸ 停止猜測：場上無二選一或三選一點（僅剩 " + remain1111.length + " 個 1111 點）",
+        "依規則猜測對象僅限候選數為 2 或 3 的頂點，不挑選 1111（4 候選）頂點。",
+        remain1111[0] || g.i,
+        "已無符合條件（2 或 3 候選）的猜測對象"
+      );
+      if (silentMode) return { success: false, stepCount: stepCount, vertexCount: nodes.length };
       break;
     }
-    if (maxBits === 2) {
-      const sat = trySolve2SAT(masks);
-      if (sat.ok) {
-        const twoCount = nodes.filter(n => popcount(masks[n]) === 2).length;
-        for (const [k, val] of Object.entries(sat.assigned)) masks[k] = val;
-        record(
-          "✅ 遮罩已穩定，交給 2-SAT 線性求解完成",
-          "剩餘 " + twoCount + " 個二選一點，化為 " + sat.clausesText.length + " 條二元子句：" +`\n`+
-          (sat.clausesText.slice(0, 12).join(`\n`) || "(無跨邊衝突，直接任取)"),
-          g.i,
-          "2-SAT 多項式時間求解通過，逐邊核對無誤！",
-          "ok"
-        );
-        if (silentMode) return { success: true, stepCount: stepCount, vertexCount: nodes.length };
-        break;
-      }
-    }
 
-    const candidates = nodes.filter(n => popcount(masks[n]) >= 2);
-    candidates.sort((a, b) => {
+    candidates2or3.sort((a, b) => {
       const degA = adj[a].filter(x => popcount(masks[x]) > 1).length;
       const degB = adj[b].filter(x => popcount(masks[x]) > 1).length;
       return degB - degA;
     });
-    const pickNode = candidates[0];
+    const pickNode = candidates2or3[0];
     const availBits = [1, 2, 4, 8].filter(b => masks[pickNode] & b);
     let chosenBit = availBits[0];
     if (tieMode === "preferT" && availBits.includes(tBit)) {
@@ -1013,13 +1188,14 @@ function solveGraphEngine(g, silentMode) {
     }
 
     const prevM = masks[pickNode];
+    const prevCnt = popcount(prevM);
     masks[pickNode] = chosenBit;
     const unfixedDeg = adj[pickNode].filter(x => popcount(masks[x]) > 1).length;
     record(
-      "破對稱給值：" + pickNode + " 暫設為 " + toBin(chosenBit) + " (色 " + bitToColor(chosenBit) + ")",
-      "遮罩已穩定，挑選影響最大點 " + pickNode + "（" + unfixedDeg + " 個未定鄰點）。"+`\n`+"M[" + pickNode + "] 從 " + toBin(prevM) + " 暫設為 " + toBin(chosenBit) + "。",
+      "猜測給值（" + prevCnt + " 選 1）：" + pickNode + " 暫設為 " + toBin(chosenBit) + " (色 " + bitToColor(chosenBit) + ")",
+      "全場 Matrix 無新推導，從候選數為 2 或 3 的點中挑選影響最大點 " + pickNode + "（" + unfixedDeg + " 個未定鄰點）。\nM[" + pickNode + "] 從 " + toBin(prevM) + " 暫設為 " + toBin(chosenBit) + "。",
       pickNode,
-      "破除對稱後繼續傳播"
+      "猜測給值後重新回到遮罩排除與全場 Matrix 優先檢查"
     );
   }
 
@@ -1241,13 +1417,13 @@ window.resetLayout = function() {
 function updateUI() {
   const step = historySteps[currentStepIdx];
   localize(document.getElementById("step-indicator"), "步驟：" + currentStepIdx + " / " + (historySteps.length - 1));
-  localize(document.getElementById("step-formula"), step.title + `\n`+`\n` + step.formula);
+  localize(document.getElementById("step-formula"), step.title + "\n\n" + step.formula);
 
   const unfixed = Object.entries(step.masks).filter(([_, m]) => popcount(m) > 1);
   const remainText = unfixed.length === 0
     ? "無剩餘未定點（已全數收斂完成）。"
-    : "尚有 " + unfixed.length + " 個未定點："+`\n` + unfixed.map(([k, m]) => k + " = " + toBin(m)).join("、");
-  localize(document.getElementById("step-deps"), step.deps+`\n`+`\n` + "--- 剩餘問題 ---"+`\n` + remainText);
+    : "尚有 " + unfixed.length + " 個未定點：\n" + unfixed.map(([k, m]) => k + " = " + toBin(m)).join("、");
+  localize(document.getElementById("step-deps"), step.deps + "\n\n--- 剩餘問題 ---\n" + remainText);
 
   const lastStep = historySteps[historySteps.length - 1];
   const banner = document.getElementById("alert-banner");
@@ -1322,7 +1498,7 @@ window.copyShareUrl = function() {
 
 window.exportSteps = function() {
   if (!historySteps.length) return;
-  const out = historySteps.map((s, i) => translate("=== 步驟 " + i + " ==="+`\n` + s.title + `\n` + s.formula)).join(`\n `);
+  const out = historySteps.map((s, i) => translate("=== 步驟 " + i + " ===\n" + s.title + "\n" + s.formula)).join("\n ");
   const blob = new Blob([out], { type: "text/plain;charset=utf-8" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
