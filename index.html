@@ -100,6 +100,7 @@
 <header>
   <h1>四色位元推導引擎 <span class="badge">可拖曳畫布 ＋ 自動化壓力跑分機</span></h1>
   <div style="display:flex; gap:8px; flex-wrap:wrap;">
+    <label><select id="language" aria-label="語言 / Language"><option value="zh-Hant">繁體中文</option><option value="en">English</option></select></label>
     <button onclick="copyShareUrl()" class="success">🔗 複製挑戰 / 反例分享網址</button>
     <button onclick="exportSteps()">📄 匯出完整推導與公式</button>
   </div>
@@ -175,7 +176,9 @@
 
     <div class="card">
       <h2>4. 自訂題目 JSON (含平面安檢門)</h2>
-      <textarea id="json-input"></textarea>
+      <p>只貼 edges 即可嘗試自動找外框。也可提供完整的 outer、i 和 start。</p>
+      <textarea id="json-input" aria-label="JSON"></textarea>
+      <div id="outer-note" role="status"></div>
       <div style="display:flex; gap:8px; margin-top:8px;">
         <button onclick="loadCustomJson()" class="primary" style="flex:1;">載入並執行安檢推導</button>
       </div>
@@ -222,6 +225,65 @@
 </div>
 
 <script>
+const localePhrases = {"四色位元推導引擎｜公開挑戰與壓力測試版": "Four-Color Bitmask Solver · Challenge and Benchmark", "四色位元推導引擎": "Four-Color Bitmask Solver", "可拖曳畫布 ＋ 自動化壓力跑分機": "Draggable graph · Automated benchmarks", "複製挑戰 / 反例分享網址": "Copy challenge link", "匯出完整推導與公式": "Export steps and formulas", "內建魔王題庫": "Built-in challenges", "Fritsch 圖": "Fritsch graph", "雙層二十面體": "Double icosahedron", "二十面體": "Icosahedron", "肯普陷阱圖": "Kempe trap", "嚴格平面": "Planar", "巴克球對偶圖": "Pentakis dodecahedron", "巴克球對偶": "Pentakis dodecahedron", "單張隨機平面圖：": "Random planar graph:", "點": "vertices", "生成並轟炸": "Generate and solve", "自動化壓力測試跑分機 (Benchmark)": "Batch benchmark", "連測": "Test", "張 (點數": "graphs (vertices", "一鍵連測並統計零回溯通關率": "Run benchmark and measure zero-backtrack success", "零回溯通關率": "Zero-backtrack success rate", "平均步數 / 點": "Average steps per vertex", "總耗時": "Elapsed time", "推導規則與挑戰模式": "Solver rules and challenge mode", "推理強度：": "Inference mode:", "遮罩排除 ＋ 反證試位元 (推薦)": "Mask elimination + contradiction probing (recommended)", "僅遮罩排除＋鄰點占色 (基礎)": "Mask elimination and neighbor colors (basic)", "遇平手破對稱策略：": "Symmetry-breaking strategy:", "優先選外點 T 的顏色 (決定性最佳解)": "Prefer the color of outer vertex T (deterministic)", "最高影響點隨機給存活位元": "Random candidate at the highest-impact vertex", "撞牆保護：": "Conflict handling:", "嚴格零回溯模式 (撞出 0000 立即舉報反例)": "Strict zero-backtracking (report a dead end at 0000)", "開啟安全氣囊 (撞牆自動存檔回溯)": "Backtrack automatically on conflict", "自訂題目 JSON (含平面安檢門)": "Custom graph JSON with planarity checks", "載入並執行安檢推導": "Validate and solve", "起手": "Start", "上一步": "Previous", "下一步": "Next", "看最終結果": "Final result", "重新執行平面彈簧展開": "Recompute the graph layout", "重整排版": "Reset layout", "步驟：": "Step:", "提示：滑鼠可直接拖曳任意圓點": "Drag any vertex to reposition it", "這一步的公式與動作": "Current step and formula", "所選點的依賴與剩餘問題": "Dependencies and remaining vertices", "色 ": "Color ", "JSON 格式不完整，必須包含 outer, i, edges, start。": "Incomplete JSON. Required fields: outer, i, edges, start.", "頂點數過少（至少需 4 個點）。": "At least four vertices are required.", "【安檢攔截：非平面圖】偵測到 K5 完全五點子圖！": "Nonplanar graph: contains a K5 subgraph.", "固定起手四色。其餘點從 1111 開始。": "Fix the four starting colors. All other vertices start at 1111.", "外框 outer=": "Outer face =", ", 唯一 I 點=": ", unique I vertex =", "起手邊界已鎖定，準備進行位元遮罩排除。": "The starting colors are fixed. Begin mask elimination.", " 已確定": " is fixed", "占滿 ": "All occupied colors: ", "遮罩排除：": "Mask elimination: ", "直接鄰點：": "Immediate neighbors: ", "撞牆回溯 ": "Backtrack after conflict ", "安全氣囊啟動": "Automatic backtracking", "觸發反例捕捉條件！": "A dead end was detected.", "推導完成！所有頂點皆已唯一確定": "Complete. Every vertex has a unique color.", "逐邊核對無衝突。": "Every edge passed validation.", "零回溯直接完成！": "Completed without backtracking.", "遮罩已穩定，交給 2-SAT 線性求解完成": "Masks stabilized. Solved using 2-SAT.", "(無跨邊衝突，直接任取)": "(No shared candidate colors across edges.)", "2-SAT 多項式時間求解通過，逐邊核對無誤！": "2-SAT solution verified on every edge.", "破除對稱後繼續傳播": "Continue propagation after breaking symmetry", "隨機不對稱三角剖分圖": "Random asymmetric triangulation", "壓測反例": "Benchmark dead end", "無剩餘未定點（已全數收斂完成）。": "No unresolved vertices remain.", "剩餘問題": "Remaining vertices", "頂點：": "Vertices: ", "邊數：": "Edges: ", "JSON 解析失敗：": "Could not parse or load JSON: ", "已複製專屬挑戰 / 反例網址！任何人打開此連結都會自動載入當前圖形。": "Challenge link copied. Opening it loads the current graph.", "步驟 ": "Step ", "、": ", "};
+const localePatterns = [["偵測到自環邊 \\((.*?)\\)，不合法。", "Self-loop ($1) is invalid."], ["【安檢攔截：非平面圖】頂點 V=(\\d+)，邊數 E=(\\d+)，已超過平面圖歐拉極限 \\(3V-6 = (\\d+)\\)！", "Nonplanar graph: V=$1 and E=$2 exceed the planar edge bound (3V−6 = $3)."], ["【起手設定錯誤】相鄰點 (.*?) 與 (.*?) 在 start 中被設為相同顏色 \\((.*?)\\)！", "Invalid starting colors: adjacent vertices $1 and $2 both have color $3."], ["退回至 (.*?)，改試另一存活位元 ([01]+)", "Return to $1 and try the remaining bit $2."], ["撞出死路：(.*?) 候選成為 0000", "Dead end: $1 has mask 0000."], ["在嚴格零回溯模式下，(.*?) 無色可填！", "$1 has no available color in strict zero-backtracking mode."], ["反證試位元 (.*?) → (.*?) 成為 0000", "Contradiction probe: $1 → $2 reaches 0000."], ["假設 (.*?) 會導致 (.*?) 無色可填 \\(0000\\)。故排除 (.*?)：", "Assuming $1 leaves $2 with mask 0000. Eliminate $3: "], ["反證消除後 (.*)", "After contradiction elimination: $1"], ["剩餘 (\\d+) 個二選一點，化為 (\\d+) 條二元子句：", "$1 vertices with two candidates produce $2 binary clauses:"], ["破對稱給值：(.*?) 暫設為 ([01]+) \\(色 (\\d+)\\)", "Break symmetry: tentatively set $1 to $2 (color $3)."], ["遮罩已穩定，挑選影響最大點 (.*?)（(\\d+) 個未定鄰點）。", "Masks stabilized. Selected $1, with $2 unresolved neighbors."], ["M\\[(.*?)\\] 從 ([01]+) 暫設為 ([01]+)。", "Tentatively change M[$1] from $2 to $3."], ["零回溯全通關！連續 (\\d+) 張隨機圖全數單線秒殺，無任何一張撞出 0000。", "All $1 random graphs completed without backtracking or reaching mask 0000."], ["共 (\\d+)/(\\d+) 張零回溯通關，抓出 (\\d+) 張撞出 0000 的反例（點擊下方按鈕載入檢視）：", "$1/$2 graphs completed without backtracking. Select one of the $3 dead ends below to inspect it:"], ["尚有 (\\d+) 個未定點：", "$1 unresolved vertices:"], ["恭喜！你找到了單線零回溯反例！\\((.*?)\\) — 請點右上角「複製挑戰 / 反例分享網址」保存這張圖！", "Zero-backtracking dead end ($1). Use Copy challenge link to save this graph."], ["挑戰結果：共 (\\d+) 步完成推導！所有頂點合法 4-著色且通過逐邊驗證。", "Completed in $1 steps. The four-color assignment passed validation on every edge."]].map(([pattern, value]) => [new RegExp(pattern, "gu"), value]);
+Object.assign(localePhrases, {
+  "只貼 edges 即可嘗試自動找外框。也可提供完整的 outer、i 和 start。":"Paste edges to try automatic outer-face selection. You can also supply outer, i, and start.",
+  "請提供 edges 邊清單。":"Provide an edges array.",
+  "每條邊須包含兩個不同且有效的字串點名。":"Each edge must contain two distinct, valid vertex names.",
+  "自動找外框支援 3 至 100 個頂點。":"Automatic outer-face selection supports 3 to 100 vertices.",
+  "自動找外框需要一張連通圖。":"Automatic outer-face selection requires a connected graph.",
+  "邊數超過簡單平面圖的上限。":"The edge count exceeds the bound for a simple planar graph.",
+  "找不到可核對的三角外框。請提供 outer、i 和 start，或先將題圖補成三角剖分。":"No triangular outer face could be verified. Supply outer, i, and start, or triangulate the graph first."
+});
+localePatterns.push(
+  [/自動使用外三角形 (.*?)，I = (.*?)。/gu,"Selected outer triangle $1, with I = $2."],
+  [/自動新增外點 (.*?)，外框 (.*?)，I = (.*?)。/gu,"Added outer vertex $1. Outer face: $2. I = $3."]
+);
+const orderedPhrases = Object.entries(localePhrases).sort((a,b)=>b[0].length-a[0].length);
+const localeBindings = new Map();
+let language = "zh-Hant";
+function translate(value) {
+  if (language !== "en") return value;
+  for (const [pattern, english] of localePatterns) value = value.replace(pattern, english);
+  if (Object.hasOwn(localePhrases, value.trim())) return value.replace(value.trim(), localePhrases[value.trim()]);
+  for (const [source, english] of orderedPhrases) {
+    if (source === "點") continue;
+    value = value.replaceAll(source, english);
+  }
+  return value;
+}
+function localize(target, value, property = "textContent") {
+  localeBindings.set(target, {value, property});
+  target[property] = translate(value);
+}
+function applyLanguage(next) {
+  language = next === "en" ? "en" : "zh-Hant";
+  document.documentElement.lang = language;
+  document.getElementById("language").value = language;
+  for (const [target, {value, property}] of localeBindings) {
+    if (!target.isConnected) { localeBindings.delete(target); continue; }
+    target[property] = translate(value);
+  }
+  try { localStorage.setItem("four-color-language", language); } catch (_) {}
+}
+function initLanguage() {
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {
+    acceptNode(node) {
+      return node.parentElement.closest("script, style, textarea") || !/\p{Script=Han}/u.test(node.nodeValue)
+        ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT;
+    }
+  });
+  while (walker.nextNode()) localize(walker.currentNode, walker.currentNode.nodeValue, "nodeValue");
+  document.querySelectorAll("[title]").forEach(el => localize(el, el.title, "title"));
+  localize(document.querySelector("title"), document.title);
+  const control = document.getElementById("language");
+  control.addEventListener("change", () => applyLanguage(control.value));
+  let saved;
+  try { saved = localStorage.getItem("four-color-language"); } catch (_) {}
+  applyLanguage(saved);
+}
+
 const PRESETS = {
   fritsch: {
     name: "Fritsch 圖 (10V)",
@@ -372,7 +434,7 @@ function validateGraph(g) {
   return null;
 }
 
-function computeTutteLayout(g) {
+function computeTutteLayout(g, deterministic = false) {
   const nodes = new Set();
   const adj = {};
   for (const [u, v] of g.edges) {
@@ -389,9 +451,9 @@ function computeTutteLayout(g) {
 
   const outerSet = new Set(g.outer);
   for (const n of nodes) {
-    if (!outerSet.has(n)) pos[n] = { x: 350 + (Math.random() - 0.5) * 40, y: 300 + (Math.random() - 0.5) * 40 };
+    if (!outerSet.has(n)) pos[n] = { x: 350 + (deterministic ? 0 : (Math.random() - 0.5) * 40), y: 300 + (deterministic ? 0 : (Math.random() - 0.5) * 40) };
   }
-  for (let iter = 0; iter < 180; iter++) {
+  for (let iter = 0; iter < (deterministic ? 800 : 180); iter++) {
     for (const n of nodes) {
       if (outerSet.has(n) || !adj[n] || adj[n].length === 0) continue;
       let sx = 0, sy = 0;
@@ -401,6 +463,93 @@ function computeTutteLayout(g) {
     }
   }
   return pos;
+}
+
+function certifiedTriangle(g) {
+  const pos = computeTutteLayout(g, true);
+  const nodes = Object.keys(pos);
+  const epsilon = 1e-6;
+  const cross = (a,b,c) => (b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x);
+  const [a,b,c] = g.outer.map(v => pos[v]);
+  const sign = Math.sign(cross(a,b,c));
+  const boundary = new Set(g.outer);
+  for (let i = 0; i < nodes.length; i++) {
+    const v = nodes[i], p = pos[v];
+    if (!Number.isFinite(p.x) || !Number.isFinite(p.y)) return null;
+    if (!boundary.has(v) && [cross(a,b,p),cross(b,c,p),cross(c,a,p)].some(x => x*sign <= epsilon)) return null;
+    for (let j = i+1; j < nodes.length; j++) {
+      const q = pos[nodes[j]];
+      if (Math.hypot(p.x-q.x,p.y-q.y) <= epsilon) return null;
+    }
+  }
+  for (const [u,v] of g.edges) {
+    const a = pos[u], b = pos[v];
+    for (const w of nodes) {
+      if (w === u || w === v) continue;
+      const p = pos[w];
+      if (Math.abs(cross(a,b,p)) <= epsilon &&
+          p.x >= Math.min(a.x,b.x)-epsilon && p.x <= Math.max(a.x,b.x)+epsilon &&
+          p.y >= Math.min(a.y,b.y)-epsilon && p.y <= Math.max(a.y,b.y)+epsilon) return null;
+    }
+  }
+  for (let i = 0; i < g.edges.length; i++) for (let j = i+1; j < g.edges.length; j++) {
+    const [u,v] = g.edges[i], [w,x] = g.edges[j];
+    if (u===w || u===x || v===w || v===x) continue;
+    const [a,b,c,d] = [u,v,w,x].map(key => pos[key]);
+    if (cross(a,b,c)*cross(a,b,d)<0 && cross(c,d,a)*cross(c,d,b)<0) return null;
+  }
+  return pos;
+}
+
+function inferOuter(input) {
+  if (!Array.isArray(input?.edges)) throw Error("請提供 edges 邊清單。");
+  const adj = new Map();
+  const edges = [];
+  for (const edge of input.edges) {
+    if (!Array.isArray(edge) || edge.length !== 2 ||
+        !edge.every(v => typeof v === "string" && v.trim() && !/[|]/.test(v) && !(v in Object.prototype)) ||
+        edge[0] === edge[1]) throw Error("每條邊須包含兩個不同且有效的字串點名。");
+    const [u,v] = edge;
+    if (!adj.has(u)) adj.set(u,new Set());
+    if (!adj.has(v)) adj.set(v,new Set());
+    if (adj.get(u).has(v)) continue;
+    adj.get(u).add(v);
+    adj.get(v).add(u);
+    edges.push([u,v]);
+  }
+  const names = [...adj.keys()].sort();
+  if (names.length < 3 || names.length > 100) throw Error("自動找外框支援 3 至 100 個頂點。");
+  const seen = new Set([names[0]]);
+  for (const v of seen) for (const w of adj.get(v)) seen.add(w);
+  if (seen.size !== names.length) throw Error("自動找外框需要一張連通圖。");
+  if (edges.length > 3*names.length-6) throw Error("邊數超過簡單平面圖的上限。");
+  const index = new Map(names.map((v,i)=>[v,i]));
+  let augmented = null;
+  for (const a of names) for (const b of adj.get(a)) {
+    if(index.get(b)<=index.get(a))continue;
+    for(const c of adj.get(b)) {
+      if(index.get(c)<=index.get(b)||!adj.get(a).has(c))continue;
+      const face=[a,b,c];
+      const source={...input,edges,outer:face};
+      const layout=certifiedTriangle(source);
+      if(!layout)continue;
+      const common=names.filter(v=>face.every(w=>adj.get(w).has(v)));
+      if(common.length===1){
+        const [i]=common;
+        return {graph:{...source,i,start:{[a]:1,[b]:2,[c]:4,[i]:3}},layout,
+          note:"自動使用外三角形 "+face.join("–")+"，I = "+i+"。"};
+      }
+      if(common.length>1 || augmented)continue;
+      let t="T";
+      for(let suffix=1;adj.has(t);suffix++)t="T"+suffix;
+      const graph={...source,edges:[...edges,...face.map(v=>[v,t])],outer:[a,b,t],i:c,start:{[a]:1,[b]:2,[t]:4,[c]:3}};
+      const addedLayout=certifiedTriangle(graph);
+      if(addedLayout)augmented = {graph,layout:addedLayout,
+        note:"自動新增外點 "+t+"，外框 "+graph.outer.join("–")+"，I = "+c+"。"};
+    }
+  }
+  if(augmented)return augmented;
+  throw Error("找不到可核對的三角外框。請提供 outer、i 和 start，或先將題圖補成三角剖分。");
 }
 
 function solveGraphEngine(g, silentMode) {
@@ -737,13 +886,13 @@ window.runBatchBenchmark = function() {
   failsEl.innerHTML = "";
 
   if (benchCounterexamples.length === 0) {
-    summaryEl.textContent = "🎉 零回溯全通關！連續 " + runs + " 張隨機圖全數單線秒殺，無任何一張撞出 0000。";
+    localize(summaryEl, "🎉 零回溯全通關！連續 " + runs + " 張隨機圖全數單線秒殺，無任何一張撞出 0000。");
   } else {
-    summaryEl.textContent = "共 " + passCount + "/" + runs + " 張零回溯通關，抓出 " + benchCounterexamples.length + " 張撞出 0000 的反例（點擊下方按鈕載入檢視）：";
+    localize(summaryEl, "共 " + passCount + "/" + runs + " 張零回溯通關，抓出 " + benchCounterexamples.length + " 張撞出 0000 的反例（點擊下方按鈕載入檢視）：");
     benchCounterexamples.slice(0, 12).forEach((cg, idx) => {
       const btn = document.createElement("button");
       btn.className = "fail-btn";
-      btn.textContent = cg.name;
+      localize(btn, cg.name);
       btn.onclick = () => {
         document.getElementById("json-input").value = JSON.stringify(cg, null, 2);
         window.loadCustomJson();
@@ -880,23 +1029,23 @@ window.resetLayout = function() {
 
 function updateUI() {
   const step = historySteps[currentStepIdx];
-  document.getElementById("step-indicator").textContent = "步驟：" + currentStepIdx + " / " + (historySteps.length - 1);
-  document.getElementById("step-formula").textContent = step.title + `\n`+`\n` + step.formula;
+  localize(document.getElementById("step-indicator"), "步驟：" + currentStepIdx + " / " + (historySteps.length - 1));
+  localize(document.getElementById("step-formula"), step.title + `\n`+`\n` + step.formula);
 
   const unfixed = Object.entries(step.masks).filter(([_, m]) => popcount(m) > 1);
   const remainText = unfixed.length === 0
     ? "無剩餘未定點（已全數收斂完成）。"
     : "尚有 " + unfixed.length + " 個未定點："+`\n` + unfixed.map(([k, m]) => k + " = " + toBin(m)).join("、");
-  document.getElementById("step-deps").textContent = step.deps+`\n`+`\n` + "--- 剩餘問題 ---"+`\n` + remainText;
+  localize(document.getElementById("step-deps"), step.deps+`\n`+`\n` + "--- 剩餘問題 ---"+`\n` + remainText);
 
   const lastStep = historySteps[historySteps.length - 1];
   const banner = document.getElementById("alert-banner");
   if (lastStep.status === "bounty") {
     banner.className = "banner bounty";
-    banner.innerHTML = "🎉 恭喜！你找到了單線零回溯反例！(" + lastStep.title + ") — 請點右上角「複製挑戰 / 反例分享網址」保存這張圖！";
+    localize(banner, "🎉 恭喜！你找到了單線零回溯反例！(" + lastStep.title + ") — 請點右上角「複製挑戰 / 反例分享網址」保存這張圖！");
   } else if (lastStep.status === "ok") {
     banner.className = "banner ok";
-    banner.textContent = "✅ 挑戰結果：共 " + (historySteps.length - 1) + " 步完成推導！所有頂點合法 4-著色且通過逐邊驗證。";
+    localize(banner, "✅ 挑戰結果：共 " + (historySteps.length - 1) + " 步完成推導！所有頂點合法 4-著色且通過逐邊驗證。");
   } else {
     banner.className = "banner";
   }
@@ -914,27 +1063,33 @@ window.rebuildHistory = function() {
   if (!currentGraph) return;
   historySteps = solveGraphEngine(currentGraph, false);
   currentStepIdx = historySteps.length - 1;
-  document.getElementById("stats-indicator").textContent =
-    "頂點：" + Object.keys(nodePositions).length + " | 邊數：" + currentGraph.edges.length;
+  localize(document.getElementById("stats-indicator"),
+    "頂點：" + Object.keys(nodePositions).length + " | 邊數：" + currentGraph.edges.length);
   updateUI();
 };
 
 window.loadCustomJson = function() {
   const banner = document.getElementById("alert-banner");
   try {
-    const obj = JSON.parse(document.getElementById("json-input").value);
+    localize(document.getElementById("outer-note"), "");
+    const editor = document.getElementById("json-input");
+    const input = JSON.parse(editor.value);
+    const built = input && !Object.hasOwn(input,"outer") ? inferOuter(input) : null;
+    const obj = built ? built.graph : input;
     const err = validateGraph(obj);
     if (err) {
       banner.className = "banner error";
-      banner.textContent = err;
+      localize(banner, err);
       return;
     }
     currentGraph = obj;
-    nodePositions = computeTutteLayout(obj);
+    nodePositions = built ? built.layout : computeTutteLayout(obj);
+    if (built) editor.value = JSON.stringify(obj,null,2);
+    localize(document.getElementById("outer-note"), built?.note || "");
     window.rebuildHistory();
   } catch (e) {
     banner.className = "banner error";
-    banner.textContent = "JSON 解析失敗：" + e.message;
+    localize(banner, "JSON 解析失敗：" + e.message);
   }
 };
 
@@ -949,13 +1104,13 @@ window.copyShareUrl = function() {
   const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(currentGraph))));
   const url = location.origin + location.pathname + "#g=" + encoded;
   navigator.clipboard.writeText(url).then(() => {
-    alert("已複製專屬挑戰 / 反例網址！任何人打開此連結都會自動載入當前圖形。");
+    alert(translate("已複製專屬挑戰 / 反例網址！任何人打開此連結都會自動載入當前圖形。"));
   });
 };
 
 window.exportSteps = function() {
   if (!historySteps.length) return;
-  const out = historySteps.map((s, i) => "=== 步驟 " + i + " ==="+`\n` + s.title + `\n` + s.formula).join(`\n `);
+  const out = historySteps.map((s, i) => translate("=== 步驟 " + i + " ==="+`\n` + s.title + `\n` + s.formula)).join(`\n `);
   const blob = new Blob([out], { type: "text/plain;charset=utf-8" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
@@ -964,6 +1119,7 @@ window.exportSteps = function() {
 };
 
 window.addEventListener("DOMContentLoaded", () => {
+  initLanguage();
   initSvgDragEvents();
   if (location.hash.startsWith("#g=")) {
     try {
