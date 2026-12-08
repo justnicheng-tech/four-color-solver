@@ -10,6 +10,20 @@ This browser-based experiment uses a four-bit mask to track the available colors
 2. **Eliminate candidate colors.** An unresolved vertex starts with mask `1111`. A fixed neighbor eliminates its color from that mask. With one-layer probing enabled, the solver assumes a candidate color and propagates the constraints. If a mask reaches `0000`, the assumed color is eliminated.
 3. **Continue when inference stalls.** If every unresolved vertex has exactly two candidates, the remaining constraints can be passed to 2-SAT. Otherwise, the solver can select a vertex with the most unresolved neighbors, favor the color of the third outer vertex or choose a surviving color at random, and resume propagation.
 
+### 2-SAT via Boolean matrix squaring
+
+**ChatGPT proposed adapting Boolean reachability to the solver's 2-SAT stage and implemented the matrix demo.** Once each unresolved vertex has exactly two candidate colors, one Boolean variable represents its choice. A forbidden same-color pair gives a binary clause and two directed implications.
+
+Let $A$ be the adjacency matrix of the implication graph and $m$ its number of literals. For $m\geq 1$, the reachability matrix is
+
+$$
+R=(I\lor A)^{m-1}.
+$$
+
+Matrix multiplication uses AND along each path and OR across alternative paths. Starting with $I\lor A$, repeated squaring doubles the maximum path length covered at each step. The calculation can stop when the matrix stops changing or covers paths of length at least $m-1$. If a literal and its negation can each reach the other, the remaining 2-SAT instance is unsatisfiable. Otherwise, the implication closure can be used to construct a valid assignment.
+
+The standalone matrix demo shows these steps. In the 11-vertex example, the state immediately after merging the two drafts still has vertices with three candidates. The $V_7=3$ branch can be completed with 2-SAT. In the $V_7=4$ branch, fixing $V_9$ to either 2 or 3 also yields a 2-SAT instance. The benchmark's draggable demo shows the resulting coloring and checks all 27 edges.
+
 ## Public challenge
 
 - **Batch benchmark.** The default batch generates 200 random planar triangulations and reports the zero-backtracking completion rate. The generator repeatedly inserts a vertex into a triangular face, so the results describe graphs sampled by that procedure.
@@ -41,5 +55,5 @@ You can also supply the outer triangle, I vertex, and starting colors. This is a
 ## Credits
 
 - **Project author** originated the I-vertex, outward-extension, and interior-vertex ideas and led the design of the starting conditions, vertex-selection strategies, and public challenge.
-- **ChatGPT** helped formalize and check the I-vertex and outward-extension rules, analyze the flaw in Kempe’s argument, verify an alternative recoloring on the Fritsch graph, and test selection strategies on the Fritsch and icosahedral graphs. It also implemented the step-by-step view and export, a bitmask prototype that tests joint color occupancy among neighbors, the 2-SAT demonstration, repeated random coloring, outer-face setup from an edge list, and the Traditional Chinese/English interface.
+- **ChatGPT** helped formalize and check the I-vertex and outward-extension rules, analyze the flaw in Kempe’s argument, verify an alternative recoloring on the Fritsch graph, and test selection strategies on the Fritsch and icosahedral graphs. It also implemented the step-by-step view and export, a bitmask prototype that tests joint color occupancy among neighbors, the 2-SAT demonstration and Boolean-matrix closure approach proposed by ChatGPT, repeated random coloring, outer-face setup from an edge list, and the Traditional Chinese/English interface.
 - **Gemini and ChatGPT** assisted with the experimental HTML/JavaScript visualization and solver development. Gemini drafted the original README.
