@@ -98,7 +98,7 @@
 <body>
 
 <header>
-  <h1>四色位元推導引擎 <span class="badge">可拖曳畫布 ＋ 自動化壓力跑分機</span></h1>
+  <h1>四色位元推導引擎 <span class="badge">不刪點 · 虛擬外點降 I ＋ SI=0 單組起手</span></h1>
   <div style="display:flex; gap:8px; flex-wrap:wrap;">
     <label><select id="language" aria-label="語言 / Language"><option value="zh-Hant">繁體中文</option><option value="en">English</option></select></label>
     <button onclick="copyShareUrl()" class="success">🔗 複製挑戰 / 反例分享網址</button>
@@ -166,6 +166,13 @@
           </select>
         </label>
         <label>
+          起手預處理（不刪點路線）：
+          <select id="expand-mode" onchange="loadCustomJson()">
+            <option value="virtual-cap" selected>不刪點：|S_I|≥2 加虛擬外點降 I；|S_I|=0 取單組相鄰三邊 (2-1-3)</option>
+            <option value="off">基本自動找外框（僅 |S_I|=1 直接使用，否則外罩 T）</option>
+          </select>
+        </label>
+        <label>
           撞牆保護：
           <select id="safety-mode" onchange="rebuildHistory()">
             <option value="strict" selected>嚴格零回溯模式 (撞出 0000 立即舉報反例)</option>
@@ -177,9 +184,9 @@
 
     <div class="card">
       <h2>4. 自訂題目 JSON (含平面安檢門)</h2>
-      <p>只貼 edges 即可嘗試自動找外框。也可提供完整的 outer、i 和 start。</p>
+      <p style="font-size:0.82rem; color:var(--muted); margin:0 0 8px 0;">只貼 edges 即可自動處理（不刪點、不預先給 r 上色）。也可提供完整的 outer、i 和 start。</p>
       <textarea id="json-input" aria-label="JSON"></textarea>
-      <div id="outer-note" role="status"></div>
+      <div id="outer-note" role="status" style="font-size:0.82rem; color:#38bdf8; margin-top:6px;"></div>
       <div style="display:flex; gap:8px; margin-top:8px;">
         <button onclick="loadCustomJson()" class="primary" style="flex:1;">載入並執行安檢推導</button>
       </div>
@@ -226,47 +233,8 @@
 </div>
 
 <script>
-const localePhrases = {"四色位元推導引擎｜公開挑戰與壓力測試版": "Four-Color Bitmask Solver · Challenge and Benchmark", "四色位元推導引擎": "Four-Color Bitmask Solver", "可拖曳畫布 ＋ 自動化壓力跑分機": "Draggable graph · Automated benchmarks", "複製挑戰 / 反例分享網址": "Copy challenge link", "匯出完整推導與公式": "Export steps and formulas", "內建魔王題庫": "Built-in challenges", "Fritsch 圖": "Fritsch graph", "雙層二十面體": "Double icosahedron", "二十面體": "Icosahedron", "肯普陷阱圖": "Kempe trap", "嚴格平面": "Planar", "巴克球對偶圖": "Pentakis dodecahedron", "巴克球對偶": "Pentakis dodecahedron", "單張隨機平面圖：": "Random planar graph:", "點": "vertices", "生成並轟炸": "Generate and solve", "自動化壓力測試跑分機 (Benchmark)": "Batch benchmark", "連測": "Test", "張 (點數": "graphs (vertices", "一鍵連測並統計零回溯通關率": "Run benchmark and measure zero-backtrack success", "零回溯通關率": "Zero-backtrack success rate", "平均步數 / 點": "Average steps per vertex", "總耗時": "Elapsed time", "推導規則與挑戰模式": "Solver rules and challenge mode", "推理強度：": "Inference mode:", "遮罩排除 ＋ Matrix 優先 ＋ 反證試位元 (推薦)": "Mask elimination + Matrix priority + contradiction probing (recommended)", "僅遮罩排除＋鄰點占色＋Matrix": "Mask elimination, neighbor colors, and Matrix", "遇平手破對稱策略：": "Symmetry-breaking strategy:", "優先選外點 T 的顏色 (決定性最佳解)": "Prefer the color of outer vertex T (deterministic)", "最高影響點隨機給存活位元 (僅限 2 或 3 候選)": "Random candidate at the highest-impact vertex (2 or 3 candidates only)", "撞牆保護：": "Conflict handling:", "嚴格零回溯模式 (撞出 0000 立即舉報反例)": "Strict zero-backtracking (report a dead end at 0000)", "開啟安全氣囊 (撞牆自動存檔回溯)": "Backtrack automatically on conflict", "自訂題目 JSON (含平面安檢門)": "Custom graph JSON with planarity checks", "載入並執行安檢推導": "Validate and solve", "起手": "Start", "上一步": "Previous", "下一步": "Next", "看最終結果": "Final result", "重新執行平面彈簧展開": "Recompute the graph layout", "重整排版": "Reset layout", "步驟：": "Step:", "提示：滑鼠可直接拖曳任意圓點": "Drag any vertex to reposition it", "這一步的公式與動作": "Current step and formula", "所選點的依賴與剩餘問題": "Dependencies and remaining vertices", "色 ": "Color ", "JSON 格式不完整，必須包含 outer, i, edges, start。": "Incomplete JSON. Required fields: outer, i, edges, start.", "頂點數過少（至少需 4 個點）。": "At least four vertices are required.", "【安檢攔截：非平面圖】偵測到 K5 完全五點子圖！": "Nonplanar graph: contains a K5 subgraph.", "固定起手四色。其餘點從 1111 開始。": "Fix the four starting colors. All other vertices start at 1111.", "外框 outer=": "Outer face =", ", 唯一 I 點=": ", unique I vertex =", "起手邊界已鎖定，準備進行位元遮罩排除。": "The starting colors are fixed. Begin mask elimination.", " 已確定": " is fixed", "占滿 ": "All occupied colors: ", "遮罩排除：": "Mask elimination: ", "直接鄰點：": "Immediate neighbors: ", "撞牆回溯 ": "Backtrack after conflict ", "安全氣囊啟動": "Automatic backtracking", "觸發反例捕捉條件！": "A dead end was detected.", "推導完成！所有頂點皆已唯一確定": "Complete. Every vertex has a unique color.", "逐邊核對無衝突。": "Every edge passed validation.", "零回溯直接完成！": "Completed without backtracking.", "遮罩已穩定，交給 2-SAT 線性求解完成": "Masks stabilized. Solved using 2-SAT.", "(無跨邊衝突，直接任取)": "(No shared candidate colors across edges.)", "2-SAT 多項式時間求解通過，逐邊核對無誤！": "2-SAT solution verified on every edge.", "破除對稱後繼續傳播": "Continue propagation after breaking symmetry", "隨機不對稱三角剖分圖": "Random asymmetric triangulation", "壓測反例": "Benchmark dead end", "無剩餘未定點（已全數收斂完成）。": "No unresolved vertices remain.", "剩餘問題": "Remaining vertices", "頂點：": "Vertices: ", "邊數：": "Edges: ", "JSON 解析失敗：": "Could not parse or load JSON: ", "已複製專屬挑戰 / 反例網址！任何人打開此連結都會自動載入當前圖形。": "Challenge link copied. Opening it loads the current graph.", "步驟 ": "Step ", "、": ", "};
-const localePatterns = [["偵測到自環邊 \\((.*?)\\)，不合法。", "Self-loop ($1) is invalid."], ["【安檢攔截：非平面圖】頂點 V=(\\d+)，邊數 E=(\\d+)，已超過平面圖歐拉極限 \\(3V-6 = (\\d+)\\)！", "Nonplanar graph: V=$1 and E=$2 exceed the planar edge bound (3V−6 = $3)."], ["【起手設定錯誤】相鄰點 (.*?) 與 (.*?) 在 start 中被設為相同顏色 \\((.*?)\\)！", "Invalid starting colors: adjacent vertices $1 and $2 both have color $3."], ["退回至 (.*?)，改試另一存活位元 ([01]+)", "Return to $1 and try the remaining bit $2."], ["撞出死路：(.*?) 候選成為 0000", "Dead end: $1 has mask 0000."], ["在嚴格零回溯模式下，(.*?) 無色可填！", "$1 has no available color in strict zero-backtracking mode."], ["反證試位元 (.*?) → (.*?) 成為 0000", "Contradiction probe: $1 → $2 reaches 0000."], ["假設 (.*?) 會導致 (.*?) 無色可填 \\(0000\\)。故排除 (.*?)：", "Assuming $1 leaves $2 with mask 0000. Eliminate $3: "], ["反證消除後 (.*)", "After contradiction elimination: $1"], ["剩餘 (\\d+) 個二選一點，化為 (\\d+) 條二元子句：", "$1 vertices with two candidates produce $2 binary clauses:"], ["破對稱給值：(.*?) 暫設為 ([01]+) \\(色 (\\d+)\\)", "Break symmetry: tentatively set $1 to $2 (color $3)."], ["遮罩已穩定，挑選影響最大點 (.*?)（(\\d+) 個未定鄰點）。", "Masks stabilized. Selected $1, with $2 unresolved neighbors."], ["M\\[(.*?)\\] 從 ([01]+) 暫設為 ([01]+)。", "Tentatively change M[$1] from $2 to $3."], ["零回溯全通關！連續 (\\d+) 張隨機圖全數單線秒殺，無任何一張撞出 0000。", "All $1 random graphs completed without backtracking or reaching mask 0000."], ["共 (\\d+)/(\\d+) 張零回溯通關，抓出 (\\d+) 張撞出 0000 的反例（點擊下方按鈕載入檢視）：", "$1/$2 graphs completed without backtracking. Select one of the $3 dead ends below to inspect it:"], ["尚有 (\\d+) 個未定點：", "$1 unresolved vertices:"], ["恭喜！你找到了單線零回溯反例！\\((.*?)\\) — 請點右上角「複製挑戰 / 反例分享網址」保存這張圖！", "Zero-backtracking dead end ($1). Use Copy challenge link to save this graph."], ["挑戰結果：共 (\\d+) 步完成推導！所有頂點合法 4-著色且通過逐邊驗證。", "Completed in $1 steps. The four-color assignment passed validation on every edge."]].map(([pattern, value]) => [new RegExp(pattern, "gu"), value]);
-Object.assign(localePhrases, {
-  "只貼 edges 即可嘗試自動找外框。也可提供完整的 outer、i 和 start。":"Paste edges to try automatic outer-face selection. You can also supply outer, i, and start.",
-  "請提供 edges 邊清單。":"Provide an edges array.",
-  "每條邊須包含兩個不同且有效的字串點名。":"Each edge must contain two distinct, valid vertex names.",
-  "自動找外框支援 3 至 100 個頂點。":"Automatic outer-face selection supports 3 to 100 vertices.",
-  "自動找外框需要一張連通圖。":"Automatic outer-face selection requires a connected graph.",
-  "邊數超過簡單平面圖的上限。":"The edge count exceeds the bound for a simple planar graph.",
-  "找不到可核對的三角外框。請提供 outer、i 和 start，或先將題圖補成三角剖分。":"No triangular outer face could be verified. Supply outer, i, and start, or triangulate the graph first."
-});
-localePatterns.push(
-  [/自動使用外三角形 (.*?)，I = (.*?)。/gu,"Selected outer triangle $1, with I = $2."],
-  [/自動新增外點 (.*?)，外框 (.*?)，I = (.*?)。/gu,"Added outer vertex $1. Outer face: $2. I = $3."]
-);
-Object.assign(localePhrases,{
-  "十一點 · 分支合併":"11 vertices · Branch merge",
-  "十一點分支合併":"11-vertex branch merge",
-  "原始局面 · 只有起手四色":"Initial state · Only the four starting colors",
-  "起手遮罩。其餘未定點從 1111 開始。":"Starting masks. Unresolved vertices begin at 1111.",
-  "這一輪所有公式都使用上輪遮罩，最後同步更新。":"This round reads the previous masks and updates them together.",
-  "沒有位元再變化，已到固定點。":"No bits changed. The masks reached a fixed point.",
-  "合併草稿 · 每個點各自做 OR。":"Merge drafts · OR the masks for each vertex.",
-  "V7 仍可用 3 或 4，V9 的色 1 在兩份草稿都消失。":"V7 can still use 3 or 4. Both drafts rule out color 1 at V9.",
-  "合併後尚未決定 V7。":"V7 is still undecided after the merge.",
-  "拖曳頂點可調整位置，前後切步驟會保留位置。":"Drag vertices to reposition them. Positions are kept while stepping.",
-  "2-SAT 落色 · 將這一步的選擇及其蘊涵同時填入。":"2-SAT assignment · Apply this choice and its implications together.",
-  "縮小":"narrowed",
-  "三角形 ":"Triangle ",
-  " 已定 ":" is fixed at "
-});
-localePatterns.push(
-  [/共同推導 · 第 (\d+) 輪/gu,"Shared propagation · Round $1"],
-  [/草稿 (\d+) · 暫設 (.*?)。正式圖仍保留兩個候選。/gu,"Draft $1 · Assume $2. Both candidates remain in the main state."],
-  [/草稿 (\d+) · (.*?) · 第 (\d+) 輪/gu,"Draft $1 · $2 · Round $3"],
-  [/保存草稿 (\d+) 的結果，再回到共同局面。下一份草稿從同一份遮罩開始。/gu,"Save draft $1 and return to the shared masks for the next draft."],
-  [/選一套完整填法 · 採用 (.*?) 的草稿。剩餘未定點皆為二選一，由 2-SAT 核對這個分支有解。/gu,"Construct a coloring · Use draft $1. Each remaining vertex has two candidates, and 2-SAT confirms this branch is satisfiable."],
-  [/完成 · (\d+) 點、(\d+) 條邊全部核對通過。/gu,"Complete · $1 vertices and $2 edges verified."],
-  [/占滿 ([01]{4})/gu,"uses both colors in $1"],
-  [/← 由 ([01]{4}) 縮小/gu,"← narrowed from $1"]
-);
+const localePhrases = {"四色位元推導引擎｜公開挑戰與壓力測試版": "Four-Color Bitmask Solver · Challenge and Benchmark", "四色位元推導引擎": "Four-Color Bitmask Solver", "複製挑戰 / 反例分享網址": "Copy challenge link", "匯出完整推導與公式": "Export steps and formulas", "內建魔王題庫": "Built-in challenges", "Fritsch 圖": "Fritsch graph", "雙層二十面體": "Double icosahedron", "二十面體": "Icosahedron", "肯普陷阱圖": "Kempe trap", "嚴格平面": "Planar", "巴克球對偶圖": "Pentakis dodecahedron", "巴克球對偶": "Pentakis dodecahedron", "單張隨機平面圖：": "Random planar graph:", "點": "vertices", "生成並轟炸": "Generate and solve", "自動化壓力測試跑分機 (Benchmark)": "Batch benchmark", "連測": "Test", "張 (點數": "graphs (vertices", "一鍵連測並統計零回溯通關率": "Run benchmark and measure zero-backtrack success", "零回溯通關率": "Zero-backtrack success rate", "平均步數 / 點": "Average steps per vertex", "總耗時": "Elapsed time", "推導規則與挑戰模式": "Solver rules and challenge mode", "推理強度：": "Inference mode:", "遮罩排除 ＋ Matrix 優先 ＋ 反證試位元 (推薦)": "Mask elimination + Matrix priority + contradiction probing (recommended)", "僅遮罩排除＋鄰點占色＋Matrix": "Mask elimination, neighbor colors, and Matrix", "遇平手破對稱策略：": "Symmetry-breaking strategy:", "優先選外點 T 的顏色 (決定性最佳解)": "Prefer the color of outer vertex T (deterministic)", "最高影響點隨機給存活位元 (僅限 2 或 3 候選)": "Random candidate at the highest-impact vertex (2 or 3 candidates only)", "撞牆保護：": "Conflict handling:", "嚴格零回溯模式 (撞出 0000 立即舉報反例)": "Strict zero-backtracking (report a dead end at 0000)", "開啟安全氣囊 (撞牆自動存檔回溯)": "Backtrack automatically on conflict", "自訂題目 JSON (含平面安檢門)": "Custom graph JSON with planarity checks", "載入並執行安檢推導": "Validate and solve", "起手": "Start", "上一步": "Previous", "下一步": "Next", "看最終結果": "Final result", "重新執行平面彈簧展開": "Recompute the graph layout", "重整排版": "Reset layout", "步驟：": "Step:", "提示：滑鼠可直接拖曳任意圓點": "Drag any vertex to reposition it", "這一步的公式與動作": "Current step and formula", "所選點的依賴與剩餘問題": "Dependencies and remaining vertices", "色 ": "Color ", "JSON 格式不完整，必須包含 outer, i, edges, start。": "Incomplete JSON. Required fields: outer, i, edges, start.", "頂點數過少（至少需 4 個點）。": "At least four vertices are required.", "【安檢攔截：非平面圖】偵測到 K5 完全五點子圖！": "Nonplanar graph: contains a K5 subgraph.", "固定起手四色。其餘點從 1111 開始。": "Fix the starting colors. All other vertices start at 1111.", "起手邊界已鎖定，準備進行位元遮罩排除。": "The starting colors are fixed. Begin mask elimination.", " 已確定": " is fixed", "占滿 ": "All occupied colors: ", "遮罩排除：": "Mask elimination: ", "直接鄰點：": "Immediate neighbors: ", "撞牆回溯 ": "Backtrack after conflict ", "安全氣囊啟動": "Automatic backtracking", "觸發反例捕捉條件！": "A dead end was detected.", "推導完成！所有頂點皆已唯一確定": "Complete. Every vertex has a unique color.", "逐邊核對無衝突。": "Every edge passed validation.", "零回溯直接完成！": "Completed without backtracking.", "隨機不對稱三角剖分圖": "Random asymmetric triangulation", "壓測反例": "Benchmark dead end", "無剩餘未定點（已全數收斂完成）。": "No unresolved vertices remain.", "剩餘問題": "Remaining vertices", "頂點：": "Vertices: ", "邊數：": "Edges: ", "JSON 解析失敗：": "Could not parse or load JSON: ", "已複製專屬挑戰 / 反例網址！任何人打開此連結都會自動載入當前圖形。": "Challenge link copied. Opening it loads the current graph.", "步驟 ": "Step ", "、": ", "};
+const localePatterns = [["偵測到自環邊 \\((.*?)\\)，不合法。", "Self-loop ($1) is invalid."], ["【安檢攔截：非平面圖】頂點 V=(\\d+)，邊數 E=(\\d+)，已超過平面圖歐拉極限 \\(3V-6 = (\\d+)\\)！", "Nonplanar graph: V=$1 and E=$2 exceed the planar edge bound (3V−6 = $3)."], ["【起手設定錯誤】相鄰點 (.*?) 與 (.*?) 在 start 中被設為相同顏色 \\((.*?)\\)！", "Invalid starting colors: adjacent vertices $1 and $2 both have color $3."], ["退回至 (.*?)，改試另一存活位元 ([01]+)", "Return to $1 and try the remaining bit $2."], ["撞出死路：(.*?) 候選成為 0000", "Dead end: $1 has mask 0000."], ["在嚴格零回溯模式下，(.*?) 無色可填！", "$1 has no available color in strict zero-backtracking mode."], ["反證試位元 (.*?) → (.*?) 成為 0000", "Contradiction probe: $1 → $2 reaches 0000."], ["假設 (.*?) 會導致 (.*?) 無色可填 \\(0000\\)。故排除 (.*?)：", "Assuming $1 leaves $2 with mask 0000. Eliminate $3: "], ["反證消除後 (.*)", "After contradiction elimination: $1"], ["零回溯全通關！連續 (\\d+) 張隨機圖全數單線秒殺，無任何一張撞出 0000。", "All $1 random graphs completed without backtracking or reaching mask 0000."], ["共 (\\d+)/(\\d+) 張零回溯通關，抓出 (\\d+) 張撞出 0000 的反例（點擊下方按鈕載入檢視）：", "$1/$2 graphs completed without backtracking. Select one of the $3 dead ends below to inspect it:"], ["尚有 (\\d+) 個未定點：", "$1 unresolved vertices:"], ["恭喜！你找到了單線零回溯反例！\\((.*?)\\) — 請點右上角「複製挑戰 / 反例分享網址」保存這張圖！", "Zero-backtracking dead end ($1). Use Copy challenge link to save this graph."], ["挑戰結果：共 (\\d+) 步完成推導！所有頂點合法 4-著色且通過逐邊驗證。", "Completed in $1 steps. The four-color assignment passed validation on every edge."]].map(([pattern, value]) => [new RegExp(pattern, "gu"), value]);
 const orderedPhrases = Object.entries(localePhrases).sort((a,b)=>b[0].length-a[0].length);
 const localeBindings = new Map();
 let language = "zh-Hant";
@@ -410,7 +378,6 @@ const branchDemo=(()=>{
     const m=new Map([...g.keys()].map(w=>[w,live.reduce((acc,branch)=>acc|branch.m.get(w),0)]));
     const lines=[...g.keys()].map(w=>({v:w,text:"M["+w+"] = "+branches.map(branch=>maskText(branch.error?0:branch.m.get(w))).join(" OR ")+" = "+maskText(m.get(w))+(m.get(w)!==base.m.get(w)?"  ← 由 "+maskText(base.m.get(w))+" 縮小":"")}));
     frames.push({m,lines,merge:true,text:"合併草稿 · 每個點各自做 OR。\nV7 仍可用 3 或 4，V9 的色 1 在兩份草稿都消失。"});
-    const mergeStep=frames.length-1;
     const finish=live.map(branch=>({branch,sat:matrixClosure(g,branch.m)}))
       .find(({sat})=>sat.solution);
     if(finish){
@@ -424,12 +391,12 @@ const branchDemo=(()=>{
       frames.push({m:sat.solution,lines:[...sat.solution].map(([w,mask])=>({v:w,text:w+" = 色 "+color(mask)+"　"+maskText(mask)})),
         text:"完成 · "+g.size+" 點、"+p.edges.length+" 條邊全部核對通過。",complete:true});
     }
-    return {frames,m,mergeStep,error:!live.length?"兩份草稿都矛盾。":null};
+    return {frames,m,error:!live.length?"兩份草稿都矛盾。":null};
   }
 
   function matrixClosure(g,m){
     const wide=[...m].filter(([,mask])=>pop(mask)>2);
-    if(wide.length)return {error:"還有三色以上的點："+wide.map(([v,k])=>v+"="+maskText(k)).join("、")+"。本頁保留這個局面，等候新的刪色規則。"};
+    if(wide.length)return {error:"還有三色以上的點"};
     const vars=[...m].filter(([,mask])=>pop(mask)===2).map(([v,mask])=>({v,colors:bits(mask)}));
     const ids=new Map(vars.map(({v},i)=>[v,i]));
     const labels=vars.flatMap(({v,colors})=>colors.map(c=>v+"="+color(c)));
@@ -578,7 +545,7 @@ const COLOR_HEX = { 1: "#ef4444", 2: "#3b82f6", 3: "#10b981", 4: "#f59e0b" };
 
 function validateGraph(g) {
   if (!g || !Array.isArray(g.edges) || !Array.isArray(g.outer) || !g.start) {
-    return "JSON 格式不完整，必須包含 outer, i, edges, start。";
+    return "JSON 格式不完整，必須包含 outer, edges, start。";
   }
   const nodes = new Set();
   const adj = {};
@@ -631,31 +598,71 @@ function validateGraph(g) {
 }
 
 function computeTutteLayout(g, deterministic = false) {
-  const nodes = new Set();
+  const nodes = [];
+  const nodeSet = new Set();
   const adj = {};
   for (const [u, v] of g.edges) {
-    nodes.add(u); nodes.add(v);
-    if (!adj[u]) adj[u] = [];
-    if (!adj[v]) adj[v] = [];
-    adj[u].push(v); adj[v].push(u);
+    if (!nodeSet.has(u)) { nodeSet.add(u); nodes.push(u); adj[u] = []; }
+    if (!nodeSet.has(v)) { nodeSet.add(v); nodes.push(v); adj[v] = []; }
+    if (!adj[u].includes(v)) adj[u].push(v);
+    if (!adj[v].includes(u)) adj[v].push(u);
   }
   const pos = {};
-  const o0 = g.outer[0], o1 = g.outer[1], o2 = g.outer[2];
-  pos[o0] = { x: 350, y: 45 };
-  pos[o1] = { x: 70, y: 475 };
-  pos[o2] = { x: 630, y: 475 };
+  const ringPts = (g.ring && g.ring.length >= 3) ? g.ring : g.outer;
 
-  const outerSet = new Set(g.outer);
-  for (const n of nodes) {
-    if (!outerSet.has(n)) pos[n] = { x: 350 + (deterministic ? 0 : (Math.random() - 0.5) * 40), y: 300 + (deterministic ? 0 : (Math.random() - 0.5) * 40) };
+  if (ringPts && ringPts.length >= 3) {
+    ringPts.forEach((v, k) => {
+      const t = 2 * Math.PI * k / ringPts.length - Math.PI / 2;
+      const rx = ringPts.length === 3 ? 275 : 285;
+      const ry = ringPts.length === 3 ? 215 : 225;
+      pos[v] = {
+        x: 350 + rx * Math.cos(t),
+        y: 262 + ry * Math.sin(t)
+      };
+    });
   }
-  for (let iter = 0; iter < (deterministic ? 800 : 180); iter++) {
-    for (const n of nodes) {
-      if (outerSet.has(n) || !adj[n] || adj[n].length === 0) continue;
+
+  const outerSet = new Set(ringPts || g.outer || []);
+  const innerNodes = nodes.filter(n => !outerSet.has(n));
+  innerNodes.forEach((n, idx) => {
+    const angle = (2 * Math.PI * idx) / Math.max(1, innerNodes.length);
+    const rad = deterministic ? 85 : (55 + (idx % 4) * 25);
+    pos[n] = {
+      x: 350 + rad * Math.cos(angle) + (deterministic ? 0 : (Math.random() - 0.5) * 24),
+      y: 262 + rad * Math.sin(angle) + (deterministic ? 0 : (Math.random() - 0.5) * 24)
+    };
+  });
+
+  const iters = deterministic ? 600 : 240;
+  for (let iter = 0; iter < iters; iter++) {
+    const cool = 1 - iter / iters;
+    for (const n of innerNodes) {
+      const nbs = adj[n] || [];
+      if (!nbs.length) continue;
       let sx = 0, sy = 0;
-      for (const nb of adj[n]) { sx += pos[nb].x; sy += pos[nb].y; }
-      pos[n].x = sx / adj[n].length;
-      pos[n].y = sy / adj[n].length;
+      for (const nb of nbs) {
+        sx += pos[nb].x;
+        sy += pos[nb].y;
+      }
+      let nx = sx / nbs.length;
+      let ny = sy / nbs.length;
+
+      // 輕微斥力讓相鄰與內部點散開，避免重疊
+      let rx = 0, ry = 0;
+      for (const m of nodes) {
+        if (m === n || !pos[m]) continue;
+        const dx = pos[n].x - pos[m].x;
+        const dy = pos[n].y - pos[m].y;
+        const dist2 = dx * dx + dy * dy + 16;
+        if (dist2 < 3600) {
+          const f = (140 / dist2) * (0.25 + 0.75 * cool);
+          rx += dx * f;
+          ry += dy * f;
+        }
+      }
+
+      pos[n].x = Math.max(55, Math.min(645, nx + rx));
+      pos[n].y = Math.max(55, Math.min(465, ny + ry));
     }
   }
   return pos;
@@ -697,6 +704,17 @@ function certifiedTriangle(g) {
   return pos;
 }
 
+// =========================================================================
+// 核心起手邏輯（不刪點、不預先給 r 上色）：
+// 1. 掃描所有合法外三角形 face = [a, b, c]，計算其共鄰內點集合 S_I
+// 2. 若 |S_I| === 1：直接採用外框 [a, b, c] 與唯一 I 點（不增點、不刪點）
+// 3. 若 |S_I| >= 2：在外三角形 [a, b, c] 外側增加虛擬點 K1 連接 a, b, c，
+//    使新外框變為 [a, b, K1]，唯一 I 點降為 c（原圖所有點含 r 完全保留且未上色）
+// 4. 若 |S_I| === 0（外圈無內共鄰點）：
+//    只找「一組」相鄰三個邊（即外圈上連續三點路徑 u - mid - w，對應兩條相鄰外邊
+//    (u, mid)、(mid, w) 及外罩第三邊），固定中間 mid = 色 1、左邊 u = 色 2、右邊 w = 色 3！
+//    （亦可等價理解為在最外點隨機取連續三點擴增虛擬頂點 T，使 mid=1, u=2, w=3, T=4）
+// =========================================================================
 function inferOuter(input) {
   if (!Array.isArray(input?.edges)) throw Error("請提供 edges 邊清單。");
   const adj = new Map();
@@ -719,33 +737,149 @@ function inferOuter(input) {
   for (const v of seen) for (const w of adj.get(v)) seen.add(w);
   if (seen.size !== names.length) throw Error("自動找外框需要一張連通圖。");
   if (edges.length > 3*names.length-6) throw Error("邊數超過簡單平面圖的上限。");
+
+  const mode = document.getElementById("expand-mode")?.value || "virtual-cap";
   const index = new Map(names.map((v,i)=>[v,i]));
-  let augmented = null;
-  for (const a of names) for (const b of adj.get(a)) {
-    if(index.get(b)<=index.get(a))continue;
-    for(const c of adj.get(b)) {
-      if(index.get(c)<=index.get(b)||!adj.get(a).has(c))continue;
-      const face=[a,b,c];
-      const source={...input,edges,outer:face};
-      const layout=certifiedTriangle(source);
-      if(!layout)continue;
-      const common=names.filter(v=>face.every(w=>adj.get(w).has(v)));
-      if(common.length===1){
-        const [i]=common;
-        return {graph:{...source,i,start:{[a]:1,[b]:2,[c]:4,[i]:3}},layout,
-          note:"自動使用外三角形 "+face.join("–")+"，I = "+i+"。"};
+
+  // 收集所有合法平面外三角形
+  const validFaces = [];
+  for (const a of names) {
+    for (const b of adj.get(a)) {
+      if (index.get(b) <= index.get(a)) continue;
+      for (const c of adj.get(b)) {
+        if (index.get(c) <= index.get(b) || !adj.get(a).has(c)) continue;
+        const face = [a, b, c];
+        const source = { ...input, edges, outer: face };
+        const layout = certifiedTriangle(source);
+        if (!layout) continue;
+        const common = names.filter(v => !face.includes(v) && face.every(w => adj.get(w).has(v)));
+        validFaces.push({ face, layout, common });
       }
-      if(common.length>1 || augmented)continue;
-      let t="T";
-      for(let suffix=1;adj.has(t);suffix++)t="T"+suffix;
-      const graph={...source,edges:[...edges,...face.map(v=>[v,t])],outer:[a,b,t],i:c,start:{[a]:1,[b]:2,[t]:4,[c]:3}};
-      const addedLayout=certifiedTriangle(graph);
-      if(addedLayout)augmented = {graph,layout:addedLayout,
-        note:"自動新增外點 "+t+"，外框 "+graph.outer.join("–")+"，I = "+c+"。"};
     }
   }
-  if(augmented)return augmented;
-  throw Error("找不到可核對的三角外框。請提供 outer、i 和 start，或先將題圖補成三角剖分。");
+
+  // 情況 1：優先找原生 |S_I| === 1 的三角形（完全不用動圖）
+  const exactOne = validFaces.find(f => f.common.length === 1);
+  if (exactOne) {
+    const [a, b, c] = exactOne.face;
+    const [i] = exactOne.common;
+    return {
+      graph: { ...input, edges, outer: [a, b, c], i, start: { [a]: 1, [b]: 2, [c]: 4, [i]: 3 } },
+      layout: exactOne.layout,
+      note: `不刪點原圖直跑：選用外三角形 ${a}–${b}–${c}，原生唯一 I = ${i}（|S_I| = 1）。`
+    };
+  }
+
+  // 情況 2：若模式為 virtual-cap，檢查 |S_I| === 0 與 |S_I| >= 2
+  if (mode === "virtual-cap") {
+    // 子情況 2A：若存在 |S_I| === 0 的外三角形（或外圈相鄰三點），只找「一組」相鄰三邊：
+    // 中間固定 1、左邊 2、右邊 3（不預先給 r 上色，也不在全外圈重複設定）
+    const zeroI = validFaces.find(f => f.common.length === 0);
+    if (zeroI) {
+      const [u, mid, w] = zeroI.face; // u-mid 與 mid-w 為相鄰兩外邊，加上 u-w 構成單組外三角三邊
+      // 若不加虛擬點 T，直接固定「單組」相鄰三邊頂點：中間 mid=1、左邊 u=2、右邊 w=3
+      // （與在最外點隨機取三個再擴增虛擬點 T=4 的效果完全一致，因為 T 只連這三點，第一輪遮罩就會排除色 4）
+      return {
+        graph: {
+          ...input,
+          edges,
+          outer: [u, mid, w],
+          i: mid,
+          start: { [mid]: 1, [u]: 2, [w]: 3 },
+          zeroIMode: true
+        },
+        layout: zeroI.layout,
+        note: `不刪點（|S_I|=0 單組處理）：只取一組相鄰三邊（${u}–${mid}–${w}），中間 ${mid}=色1、左邊 ${u}=色2、右邊 ${w}=色3（其餘點含最大度點皆維持 1111）。`
+      };
+    }
+
+    // 子情況 2B：所有外三角形皆有 |S_I| >= 2 -> 增加虛擬點 K1 降低 I 至 1
+    if (validFaces.length > 0) {
+      // 挑選 |S_I| 最小的外三角形
+      validFaces.sort((x, y) => x.common.length - y.common.length);
+      const best = validFaces[0];
+      const [a, b, c] = best.face;
+      let kName = "K1";
+      for (let idx = 1; adj.has(kName); idx++) kName = "K" + idx;
+
+      // 在外三角形 [a, b, c] 外側增加虛擬點 kName，連接 a, b, c
+      // 原先所有連到 [a,b,c] 的 I 點都沒連到 kName，因此在新外框 [a, b, kName] 下，
+      // 唯一的共鄰內點變成原本的頂點 c（I 嚴格降為 1！）
+      const newEdges = [...edges, [a, kName], [b, kName], [c, kName]];
+      const newGraph = {
+        ...input,
+        edges: newEdges,
+        outer: [a, b, kName],
+        i: c,
+        start: { [a]: 1, [b]: 2, [kName]: 4, [c]: 3 },
+        virtualNodes: [kName]
+      };
+      const newLayout = certifiedTriangle(newGraph) || computeTutteLayout(newGraph, true);
+      return {
+        graph: newGraph,
+        layout: newLayout,
+        note: `不刪點（|S_I|=${best.common.length}≥2 降 I）：原外框 ${a}–${b}–${c} 有 ${best.common.length} 個共鄰點（${best.common.join("、")}），新增虛擬外點 ${kName} 連接 ${a},${b},${c}，使新外框 ${a}–${b}–${kName} 的唯一 I 降為 ${c}（I=1）。原圖所有點保留且未預先上色。`
+      };
+    }
+  }
+
+  // 退回基本外罩模式（若非三角剖分或找不到平面三角外框，嘗試從連通外圈取一組相鄰三邊）
+  for (const a of names) {
+    for (const b of adj.get(a)) {
+      if (index.get(b) <= index.get(a)) continue;
+      for (const c of adj.get(b)) {
+        if (index.get(c) <= index.get(b) || !adj.get(a).has(c)) continue;
+        const face = [a, b, c];
+        let t = "K1";
+        for (let suffix = 1; adj.has(t); suffix++) t = "K" + suffix;
+        const graph = {
+          ...input,
+          edges: [...edges, ...face.map(v => [v, t])],
+          outer: [a, b, t],
+          i: c,
+          start: { [a]: 1, [b]: 2, [t]: 4, [c]: 3 },
+          virtualNodes: [t]
+        };
+        const addedLayout = certifiedTriangle(graph);
+        if (addedLayout) {
+          return {
+            graph,
+            layout: addedLayout,
+            note: `不刪點：新增虛擬外點 ${t} 罩住 ${face.join("–")}，新外框 ${graph.outer.join("–")}，唯一 I = ${c}。`
+          };
+        }
+      }
+    }
+  }
+
+  // 若原圖連一個三角形都沒有（例如純四角網格），在外圈找一組相鄰兩邊 u-mid-w（加上虛擬邊/點形成三邊）
+  for (const mid of names) {
+    const nbs = [...adj.get(mid)];
+    if (nbs.length >= 2) {
+      const u = nbs[0], w = nbs[1];
+      let t = "K1";
+      for (let suffix = 1; adj.has(t); suffix++) t = "K" + suffix;
+      const extraEdges = adj.get(u).has(w) ? [[u, t], [mid, t], [w, t]] : [[u, w], [u, t], [mid, t], [w, t]];
+      const graph = {
+        ...input,
+        edges: [...edges, ...extraEdges],
+        outer: [u, w, t],
+        i: mid,
+        start: { [mid]: 1, [u]: 2, [w]: 3, [t]: 4 },
+        virtualNodes: [t]
+      };
+      const addedLayout = certifiedTriangle(graph);
+      if (addedLayout) {
+        return {
+          graph,
+          layout: addedLayout,
+          note: `不刪點（無三角面、|S_I|=0）：取單組相鄰邊 ${u}–${mid}–${w} 並擴增虛擬點 ${t}，固定中間 ${mid}=1、左 ${u}=2、右 ${w}=3、虛擬點 ${t}=4。`
+        };
+      }
+    }
+  }
+
+  throw Error("找不到可核對的外框。請提供 outer、i 和 start，或確認輸入為連通平面圖。");
 }
 
 function solveGraphEngine(g, silentMode) {
@@ -756,11 +890,43 @@ function solveGraphEngine(g, silentMode) {
   const nodes = [];
   const nodeSet = new Set();
   const adj = {};
+  const adjSet = {};
   for (const [u, v] of g.edges) {
-    if (!nodeSet.has(u)) { nodeSet.add(u); nodes.push(u); adj[u] = []; }
-    if (!nodeSet.has(v)) { nodeSet.add(v); nodes.push(v); adj[v] = []; }
-    if (!adj[u].includes(v)) adj[u].push(v);
-    if (!adj[v].includes(u)) adj[v].push(u);
+    if (!nodeSet.has(u)) { nodeSet.add(u); nodes.push(u); adj[u] = []; adjSet[u] = new Set(); }
+    if (!nodeSet.has(v)) { nodeSet.add(v); nodes.push(v); adj[v] = []; adjSet[v] = new Set(); }
+    if (!adjSet[u].has(v)) { adj[u].push(v); adjSet[u].add(v); }
+    if (!adjSet[v].has(u)) { adj[v].push(u); adjSet[v].add(u); }
+  }
+
+  // 預建共鄰雙點與三角形結構（用於高階局域推理）
+  const nodePairs = {};
+  const allCliques = [];
+  for (const v of nodes) {
+    nodePairs[v] = [];
+    const near = adj[v];
+    for (let a = 0; a < near.length; a++) {
+      for (let b = a + 1; b < near.length; b++) {
+        if (!adjSet[near[a]].has(near[b])) continue;
+        nodePairs[v].push([near[a], near[b]]);
+        for (let c = b + 1; c < near.length; c++) {
+          if (adjSet[near[a]].has(near[c]) && adjSet[near[b]].has(near[c])) {
+            if (v < near[a] && v < near[b] && v < near[c]) {
+              allCliques.push([v, near[a], near[b], near[c]]);
+            }
+          }
+        }
+      }
+    }
+  }
+  const triangles = [];
+  for (let i = 0; i < nodes.length; i++) {
+    const a = nodes[i];
+    for (const b of adj[a]) {
+      if (b <= a) continue;
+      for (const c of adj[b]) {
+        if (c > b && adjSet[a].has(c)) triangles.push([a, b, c]);
+      }
+    }
   }
 
   let masks = {};
@@ -786,9 +952,14 @@ function solveGraphEngine(g, silentMode) {
   }
 
   if (!silentMode) {
+    const modeDesc = g.zeroIMode
+      ? "【|S_I|=0 單組相鄰三邊起手】中間=1、左=2、右=3，其餘點從 1111 開始。"
+      : (g.virtualNodes?.length
+          ? `【不刪點 · 虛擬外點 ${g.virtualNodes.join(",")} 降 I=1】固定起手四色，其餘原圖點從 1111 開始。`
+          : "固定起手四色。其餘點從 1111 開始。");
     steps.push({
-      title: "0. 固定起手四色。其餘點從 1111 開始。",
-      formula: "外框 outer=[" + g.outer.join(", ") + "], 唯一 I 點=" + g.i + "\n" +
+      title: "0. " + modeDesc,
+      formula: "外框 outer=[" + g.outer.join(", ") + "], 焦點 I=" + g.i + "\n" +
         Object.entries(g.start).map(([k, c]) => k + " = " + toBin(colorToBit(c)) + " (色 " + c + ")").join("\n"),
       focusNode: g.i,
       deps: "起手邊界已鎖定，準備進行位元遮罩排除。",
@@ -804,13 +975,41 @@ function solveGraphEngine(g, silentMode) {
       for (const n of nodes) {
         if (popcount(mObj[n]) <= 1) continue;
         let used = 0;
-        const fixedNbs = [];
+        const reasons = [];
+
+        // 1. 直接鄰點已確定色排除
         for (const nb of adj[n]) {
-          if (popcount(mObj[nb]) === 1) {
+          if (popcount(mObj[nb]) === 1 && (mObj[n] & mObj[nb])) {
             used |= mObj[nb];
-            if (logSteps) fixedNbs.push(nb + "=" + toBin(mObj[nb]));
+            if (logSteps) reasons.push(nb + "=" + toBin(mObj[nb]) + " 已確定");
           }
         }
+
+        // 2. 共鄰雙點占滿兩色排除 (Naked Pair)
+        for (const [p1, p2] of nodePairs[n]) {
+          const comb = mObj[p1] | mObj[p2];
+          if (popcount(comb) === 2 && (mObj[n] & comb)) {
+            used |= comb;
+            if (logSteps) reasons.push(p1 + "–" + p2 + " 占滿 " + toBin(comb));
+          }
+        }
+
+        // 3. 三角形三色聯集外推排除
+        for (const [ta, tb, tc] of triangles) {
+          if (ta === n || tb === n || tc === n) continue;
+          const union = mObj[ta] | mObj[tb] | mObj[tc];
+          if (popcount(union) !== 3) continue;
+          let outside = 0;
+          if (!adjSet[n].has(ta)) outside |= mObj[ta];
+          if (!adjSet[n].has(tb)) outside |= mObj[tb];
+          if (!adjSet[n].has(tc)) outside |= mObj[tc];
+          const forbidden = union & (~outside & 15);
+          if (mObj[n] & forbidden) {
+            used |= forbidden;
+            if (logSteps) reasons.push("三角形 " + ta + "–" + tb + "–" + tc + " 強制占色 " + toBin(forbidden));
+          }
+        }
+
         const nextM = mObj[n] & (~used & 15);
         if (nextM !== mObj[n]) {
           const prevM = mObj[n];
@@ -818,8 +1017,7 @@ function solveGraphEngine(g, silentMode) {
           changed = true;
           if (logSteps) {
             const formula = "M[" + n + "] = " + toBin(prevM) + " AND NOT4 " + toBin(used) + " = " + toBin(nextM) + "\n" +
-              fixedNbs.map(s => s + " 已確定").join("\n") +
-              (fixedNbs.length > 1 ? "\n占滿 " + toBin(used) : "");
+              reasons.join("\n");
             record(
               "遮罩排除：" + n + " → " + toBin(nextM),
               formula,
@@ -834,7 +1032,6 @@ function solveGraphEngine(g, silentMode) {
     return { conflict: null };
   }
 
-  // 對當前所有二選一點建立二元蘊涵矩陣並求傳遞閉包
   function evaluateTwoBitMatrix(mObj) {
     const twoNodes = nodes.filter(n => popcount(mObj[n]) === 2);
     if (twoNodes.length === 0) {
@@ -947,18 +1144,12 @@ function solveGraphEngine(g, silentMode) {
     return { status: "solved", assigned, twoCount: N, clausesText };
   }
 
-  // 全場 Matrix（策略 3）：
-  // 1. 先跑二元蘊涵矩陣閉包（處理所有 2 候選點的強制與矛盾）
-  // 2. 若仍有 3 或 4 候選點，將「所有」未定點（含 2、3、4 候選）的每個存活位元納入
-  //    「遮罩傳播 + 二元蘊涵矩陣閉包」聯合反證：只要假設 M[v]=bit 會導致 0000 或矩陣閉包矛盾，
-  //    就立刻從 M[v] 剔除該位元（讓 4 候選降成 3 候選、3 候選降成 2 候選，全場收斂）。
   function runFullFieldMatrixStep(mObj) {
     const baseMat = evaluateTwoBitMatrix(mObj);
     if (baseMat.status === "conflict" || baseMat.status === "solved" || baseMat.status === "forced") {
       return baseMat;
     }
 
-    // 對全場所有 popcount >= 2（包含 2、3、4 候選）做聯合矩陣反證剪枝
     const orderedNodes = nodes
       .filter(n => popcount(mObj[n]) >= 2)
       .sort((a, b) => popcount(mObj[a]) - popcount(mObj[b]));
@@ -973,7 +1164,6 @@ function solveGraphEngine(g, silentMode) {
         const clone = Object.assign({}, mObj);
         clone[n] = testBit;
 
-        // 迴圈執行「遮罩傳播 + 矩陣單向強制鎖定」直到穩定或撞出矛盾
         let simConflictReason = null;
         let simGuard = 0;
         while (simGuard++ < 30) {
@@ -1018,7 +1208,6 @@ function solveGraphEngine(g, silentMode) {
   let guard = 0;
 
   while (guard++ < 400) {
-    // 步驟 A：基本鄰點遮罩傳播
     let res = propagate(masks, !silentMode);
     if (res.conflict) {
       if (safetyMode === "backtrack" && snapshotStack.length > 0) {
@@ -1046,7 +1235,6 @@ function solveGraphEngine(g, silentMode) {
       break;
     }
 
-    // 步驟 B：全場 Matrix 優先推導（涵蓋 2、3、4 候選點）
     const matRes = runFullFieldMatrixStep(masks);
     if (matRes.status === "conflict") {
       if (safetyMode === "backtrack" && snapshotStack.length > 0) {
@@ -1120,7 +1308,6 @@ function solveGraphEngine(g, silentMode) {
       continue;
     }
 
-    // 步驟 C：若推理模式開啟額外反證試位元（基本遮罩試探）
     let lookaheadEliminated = false;
     if (ruleMode === "lookahead") {
       for (const n of nodes) {
@@ -1149,8 +1336,6 @@ function solveGraphEngine(g, silentMode) {
     }
     if (lookaheadEliminated) continue;
 
-    // 步驟 D：全場 Matrix 皆無新進展時，才跑猜測（破對稱給值）
-    // 只從候選數等於 2 或 3（二選一或三選一）的頂點中挑選，排除 1111（4 候選）
     const candidates2or3 = nodes.filter(n => {
       const cnt = popcount(masks[n]);
       return cnt === 2 || cnt === 3;
@@ -1223,10 +1408,7 @@ function buildRandomPlanarGraph(targetV, label) {
   }
   return {
     name: label || ("隨機不對稱三角剖分圖 (" + targetV + "V)"),
-    outer: ["P0", "P1", "T"],
-    i: "I0",
-    edges: edges,
-    start: { P0: 1, P1: 2, I0: 3, T: 4 }
+    edges: edges
   };
 }
 
@@ -1249,13 +1431,14 @@ window.runBatchBenchmark = function() {
 
   for (let r = 1; r <= runs; r++) {
     const v = minV + Math.floor(Math.random() * (maxV - minV + 1));
-    const g = buildRandomPlanarGraph(v, "壓測反例 #" + r + " (" + v + "V)");
-    const res = solveGraphEngine(g, true);
+    const raw = buildRandomPlanarGraph(v, "壓測反例 #" + r + " (" + v + "V)");
+    const built = inferOuter(raw);
+    const res = solveGraphEngine(built.graph, true);
     if (res.success) {
       passCount++;
       totalRatio += (res.stepCount / res.vertexCount);
     } else {
-      benchCounterexamples.push(g);
+      benchCounterexamples.push(raw);
     }
   }
   const elapsed = (performance.now() - t0).toFixed(1);
@@ -1311,6 +1494,7 @@ function renderSVG() {
   const step = historySteps[currentStepIdx];
   const masks = step.masks;
   const outerSet = new Set(currentGraph.outer);
+  const virtualSet = new Set(currentGraph.virtualNodes || []);
 
   for (const [u, v] of currentGraph.edges) {
     const p1 = nodePositions[u], p2 = nodePositions[v];
@@ -1319,8 +1503,10 @@ function renderSVG() {
     line.setAttribute("x1", p1.x); line.setAttribute("y1", p1.y);
     line.setAttribute("x2", p2.x); line.setAttribute("y2", p2.y);
     const isConflict = popcount(masks[u]) === 1 && popcount(masks[v]) === 1 && masks[u] === masks[v];
-    line.setAttribute("stroke", isConflict ? "#ef4444" : "#334155");
-    line.setAttribute("stroke-width", isConflict ? "3" : "1.4");
+    const isVirtualEdge = virtualSet.has(u) || virtualSet.has(v);
+    line.setAttribute("stroke", isConflict ? "#ef4444" : (isVirtualEdge ? "#0284c7" : "#334155"));
+    if (isVirtualEdge && !isConflict) line.setAttribute("stroke-dasharray", "5,4");
+    line.setAttribute("stroke-width", isConflict ? "3" : "1.5");
     svg.appendChild(line);
   }
 
@@ -1348,7 +1534,11 @@ function renderSVG() {
       circle.setAttribute("fill", "#1e293b");
     }
 
-    if (n === currentGraph.i) {
+    if (virtualSet.has(n)) {
+      circle.setAttribute("stroke", "#f59e0b");
+      circle.setAttribute("stroke-width", "3.5");
+      circle.setAttribute("stroke-dasharray", "3,2");
+    } else if (n === currentGraph.i) {
       circle.setAttribute("stroke", "#c084fc");
       circle.setAttribute("stroke-width", "3.5");
     } else if (outerSet.has(n)) {
@@ -1432,7 +1622,10 @@ function updateUI() {
     localize(banner, "🎉 恭喜！你找到了單線零回溯反例！(" + lastStep.title + ") — 請點右上角「複製挑戰 / 反例分享網址」保存這張圖！");
   } else if (lastStep.status === "ok") {
     banner.className = "banner ok";
-    localize(banner, "✅ 挑戰結果：共 " + (historySteps.length - 1) + " 步完成推導！所有頂點合法 4-著色且通過逐邊驗證。");
+    const vNote = currentGraph.virtualNodes?.length
+      ? `（不刪點完成：拿掉虛擬外點 ${currentGraph.virtualNodes.join("、")} 即為原圖合法 4-著色）`
+      : "（不刪點原圖直接完成合法 4-著色）";
+    localize(banner, "✅ 挑戰結果：共 " + (historySteps.length - 1) + " 步完成推導！所有頂點合法 4-著色且通過逐邊驗證。" + vNote);
   } else {
     banner.className = "banner";
   }
@@ -1448,9 +1641,9 @@ window.stepDelta = function(d) { window.stepTo(currentStepIdx + d); };
 
 window.rebuildHistory = function() {
   if (!currentGraph) return;
-  const showBranch=currentGraph.demo==="branch-closure";
-  historySteps=showBranch?branchDemo.history(currentGraph):solveGraphEngine(currentGraph,false);
-  currentStepIdx=showBranch?0:historySteps.length-1;
+  const showBranch = currentGraph.demo === "branch-closure";
+  historySteps = showBranch ? branchDemo.history(currentGraph) : solveGraphEngine(currentGraph, false);
+  currentStepIdx = showBranch ? 0 : historySteps.length - 1;
   localize(document.getElementById("stats-indicator"),
     "頂點：" + Object.keys(nodePositions).length + " | 邊數：" + currentGraph.edges.length);
   updateUI();
@@ -1462,7 +1655,7 @@ window.loadCustomJson = function() {
     localize(document.getElementById("outer-note"), "");
     const editor = document.getElementById("json-input");
     const input = JSON.parse(editor.value);
-    const built = input && !Object.hasOwn(input,"outer") ? inferOuter(input) : null;
+    const built = input && !Object.hasOwn(input, "outer") ? inferOuter(input) : null;
     const obj = built ? built.graph : input;
     const err = validateGraph(obj);
     if (err) {
@@ -1471,8 +1664,8 @@ window.loadCustomJson = function() {
       return;
     }
     currentGraph = obj;
-    nodePositions = built ? built.layout : computeTutteLayout(obj);
-    if (built) editor.value = JSON.stringify(obj,null,2);
+    nodePositions = built && built.layout ? built.layout : computeTutteLayout(obj);
+    if (built) editor.value = JSON.stringify(obj, null, 2);
     localize(document.getElementById("outer-note"), built?.note || "");
     window.rebuildHistory();
   } catch (e) {
