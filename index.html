@@ -60,7 +60,7 @@
   #canvas-wrap {
     background: #090d16; border: 1px solid var(--border); border-radius: 8px; position: relative; overflow: hidden; user-select: none;
   }
-  svg { width: 100%; height: 520px; display: block; touch-action: none; }
+  svg { width: 100%; height: 720px; display: block; touch-action: none; }
   .node-group { cursor: grab; }
   .node-group:active { cursor: grabbing; }
   .legend {
@@ -110,14 +110,42 @@
   <div>
     <div class="card">
       <h2>1. 內建魔王題庫</h2>
-      <div class="btn-group">
-        <button onclick="loadPreset('branchClosure')" class="primary">十一點 · 分支合併</button>
-        <button onclick="loadPreset('fritsch')">Fritsch 圖 (10V)</button>
-        <button onclick="loadPreset('icosahedron')">二十面體 (13V)</button>
-        <button onclick="loadPreset('kempe')">肯普陷阱圖 (13V)</button>
-        <button onclick="loadPreset('doubleIco')">雙層二十面體 (18V)</button>
-        <button onclick="loadPreset('bucky')">巴克球對偶 (33V)</button>
-      </div>
+      <select id="preset-select" onchange="if (this.value) loadPreset(this.value)" style="width:100%;">
+        <option value="">— 選擇題目 —</option>
+        <optgroup label="內建題">
+          <option value="fritsch">Fritsch 圖 (10V)</option>
+          <option value="icosahedron" selected>二十面體 (13V)</option>
+          <option value="kempe">肯普陷阱圖 (13V)</option>
+          <option value="doubleIco">雙層二十面體 (18V)</option>
+          <option value="bucky">巴克球對偶 (33V)</option>
+        </optgroup>
+        <optgroup label="曾經失敗的圖（三角外框）">
+          <option value="fail1">失敗圖 1（21 點）舊版死路 V7</option>
+          <option value="fail2">失敗圖 2（28 點）舊版死路 V11</option>
+          <option value="fail3">失敗圖 3（29 點）舊版死路 V22</option>
+          <option value="fail4">失敗圖 4（29 點）舊版死路 V14</option>
+          <option value="ce12">反例（12 點）舊版死路 V8</option>
+          <option value="ce11">反例（11 點，外拓 T）舊版死路</option>
+          <option value="ce20">反例（20 點，外拓 T）舊版死路 V11</option>
+        </optgroup>
+        <optgroup label="隨機圖中的失敗題（三角外框，原本會失敗，共 11 張）">
+          <option value="rf_A246">隨機失敗 A246（28 點）</option>
+          <option value="rf_A299">隨機失敗 A299（44 點）</option>
+          <option value="rf_A401">隨機失敗 A401（39 點）</option>
+          <option value="rf_A471">隨機失敗 A471（30 點）</option>
+          <option value="rf_A695">隨機失敗 A695（29 點）</option>
+          <option value="rf_A699">隨機失敗 A699（44 點）</option>
+          <option value="rf_C80">隨機失敗 C80（33 點）</option>
+          <option value="rf_C322">隨機失敗 C322（42 點）</option>
+          <option value="rf_C364">隨機失敗 C364（21 點）</option>
+          <option value="rf_C498">隨機失敗 C498（41 點）</option>
+          <option value="rf_C558">隨機失敗 C558（41 點）</option>
+        </optgroup>
+        <optgroup label="曾讓純 LCV 失敗的圖（2 張，加二階反證後可解）">
+          <option value="lcvc_ico42_1063">LCV 挑戰失敗 ico42_1063（42 點，最小度數5）</option>
+          <option value="lcvc_ico42_2030">LCV 挑戰失敗 ico42_2030（42 點，最小度數5）</option>
+        </optgroup>
+      </select>
       <div style="display:flex; gap:6px; align-items:center; margin-top:8px; padding-top:8px; border-top:1px dashed var(--border);">
         <span style="font-size:0.85rem;">單張隨機平面圖：</span>
         <input type="number" id="gen-count" value="25" min="8" max="80" style="width:65px;"> 點
@@ -151,27 +179,13 @@
     <div class="card">
       <h2>3. 推導規則與挑戰模式</h2>
       <div style="display:flex; flex-direction:column; gap:8px; font-size:0.85rem;">
-        <label>
-          推理強度：
-          <select id="rule-mode" onchange="rebuildHistory()">
-            <option value="lookahead" selected>遮罩排除 ＋ Matrix 優先 ＋ 反證試位元 (推薦)</option>
-            <option value="basic">僅遮罩排除＋鄰點占色＋Matrix</option>
-          </select>
-        </label>
-        <label>
-          遇平手破對稱策略：
-          <select id="tie-mode" onchange="rebuildHistory()">
-            <option value="preferT" selected>優先選外點 T 的顏色 (決定性最佳解)</option>
-            <option value="random">最高影響點隨機給存活位元 (僅限 2 或 3 候選)</option>
-          </select>
-        </label>
-        <label>
-          撞牆保護：
-          <select id="safety-mode" onchange="rebuildHistory()">
-            <option value="strict" selected>嚴格零回溯模式 (撞出 0000 立即舉報反例)</option>
-            <option value="backtrack">開啟安全氣囊 (撞牆自動存檔回溯)</option>
-          </select>
-        </label>
+        <input type="hidden" id="rule-mode" value="lookahead">
+        <input type="hidden" id="tie-mode" value="preferT">
+        <input type="hidden" id="safety-mode" value="strict">
+        <p style="margin:0;color:#94a3b8;font-size:13px;line-height:1.6">
+          推理：遮罩排除 ＋ Matrix（2-SAT）優先 ＋ 反證試位元。卡住時依序：①LCV 選點（候選最少 → 未定鄰點最多）②二階反證：假設該點為某色，以遮罩＋Matrix 推到底，矛盾就排除該色（必然成立）③LCV 選色（最少牽動未定鄰點）。全程無隨機；步驟標題標明〔推導〕或〔給值，非推導〕。撞牆：嚴格零回溯。<br>
+          只貼 edges 時，會自動找三角外框與 I 點起手（不刪點）。
+        </p>
       </div>
     </div>
 
@@ -201,7 +215,7 @@
       </div>
 
       <div id="canvas-wrap">
-        <svg id="graph-svg" viewBox="0 0 700 520"></svg>
+        <svg id="graph-svg" viewBox="0 0 900 720"></svg>
         <div class="legend">
           <span><i class="dot" style="background:var(--c1)"></i>色 1 (0001)</span>
           <span><i class="dot" style="background:var(--c2)"></i>色 2 (0010)</span>
@@ -242,8 +256,6 @@ localePatterns.push(
   [/自動新增外點 (.*?)，外框 (.*?)，I = (.*?)。/gu,"Added outer vertex $1. Outer face: $2. I = $3."]
 );
 Object.assign(localePhrases,{
-  "十一點 · 分支合併":"11 vertices · Branch merge",
-  "十一點分支合併":"11-vertex branch merge",
   "原始局面 · 只有起手四色":"Initial state · Only the four starting colors",
   "起手遮罩。其餘未定點從 1111 開始。":"Starting masks. Unresolved vertices begin at 1111.",
   "這一輪所有公式都使用上輪遮罩，最後同步更新。":"This round reads the previous masks and updates them together.",
@@ -311,191 +323,27 @@ function initLanguage() {
   applyLanguage(saved);
 }
 
-const branchDemo=(()=>{
-  const COLORS=[1,2,3,4];
-  const maskText=m=>toBin(m);
-  const pop=m=>popcount(m);
-  const bits=m=>COLORS.map(k=>1<<(k-1)).filter(b=>m&b);
-  const color=b=>Math.log2(b)+1;
-  function groups(g,v){
-    const near=[...g.get(v)], result=[];
-    for(let a=0;a<near.length;a++)for(let b=a+1;b<near.length;b++){
-      if(!g.get(near[a]).has(near[b]))continue;
-      result.push([near[a],near[b]]);
-      for(let c=b+1;c<near.length;c++)if(g.get(near[a]).has(near[c])&&g.get(near[b]).has(near[c]))result.push([near[a],near[b],near[c]]);
-    }
-    return result;
-  }
-
-  const eleven = {"outer": ["V0", "V1", "T"], "i": "V2", "start": {"V0": 1, "V1": 2, "V2": 3, "T": 4}, "edges": [["V0", "V1"], ["V1", "V2"], ["V0", "V2"], ["V0", "V7"], ["V1", "V7"], ["V2", "V8"], ["V0", "V8"], ["V6", "V8"], ["V0", "V6"], ["V1", "V8"], ["V4", "V8"], ["V1", "V4"], ["V8", "V9"], ["V4", "V9"], ["V3", "V8"], ["V3", "V9"], ["V3", "V6"], ["V4", "V7"], ["V6", "V7"], ["V5", "V9"], ["V3", "V5"], ["V7", "V9"], ["V5", "V7"], ["V5", "V6"], ["V0", "T"], ["V1", "T"], ["V2", "T"]], "name": "十一點分支合併", "demo": "branch-closure"};
-  const singleton=m=>m!==0&&(m&(m-1))===0;
-  function localClosure(p,g,seed){
-    let m=seed?new Map(seed):new Map([...g.keys()].map(v=>[v,Object.hasOwn(p.start,v)?1<<(p.start[v]-1):15]));
-    if(p.given!==undefined){
-      if(!p.given||typeof p.given!=="object"||Array.isArray(p.given))throw Error("given 須為點名到色號的物件。");
-      for(const [v,c] of Object.entries(p.given)){
-        if(!g.has(v)||!COLORS.includes(c)||Object.hasOwn(p.start,v)&&p.start[v]!==c)throw Error("given 有不合法的點或色號。");
-        m.set(v,1<<(c-1));
-      }
-    }
-    const pending=[...m.values()].filter(x=>!singleton(x)).length;
-    const frames=[{m,lines:[],text:"起手遮罩。其餘未定點從 1111 開始。"}];
-    const cliques=[],pairs=new Map();
-    for(const a of g.keys()){
-      pairs.set(a,groups(g,a).filter(group=>group.length===2));
-      for(const [b,c] of pairs.get(a))if(a<b&&a<c)cliques.push([a,b,c]);
-    }
-    for(let round=1;round<=3*pending+1;round++){
-      const next=new Map(m), lines=[];
-      for(const [v,near] of g){
-        const old=m.get(v);
-        let remove=0;
-        const reason=[];
-        for(const w of near)if(singleton(m.get(w))&&(old&m.get(w))){
-          remove|=m.get(w);reason.push(w+" 已定 "+maskText(m.get(w)));
-        }
-        for(const pair of pairs.get(v)){
-          const combined=m.get(pair[0])|m.get(pair[1]);
-          if(pop(combined)===2&&(old&combined)){
-            remove|=combined;reason.push(pair.join("–")+" 占滿 "+maskText(combined));
-          }
-        }
-        for(const nodes of cliques){
-          if(nodes.includes(v))continue;
-          const union=nodes.reduce((total,w)=>total|m.get(w),0);
-          if(pop(union)!==3)continue;
-          const outside=nodes.filter(w=>!near.has(w)).reduce((total,w)=>total|m.get(w),0);
-          const forbidden=union&(~outside&15);
-          if(!(old&forbidden))continue;
-          remove|=forbidden;
-          reason.push("三角形 "+nodes.join("–")+"："+maskText(union)+" AND NOT₄ "+maskText(outside)+" = "+maskText(forbidden));
-        }
-        const updated=old&(~remove&15);
-        if(updated!==old){
-          next.set(v,updated);
-          lines.push({v,text:v+" = "+maskText(old)+" AND NOT₄ "+maskText(remove)+" = "+maskText(updated)+"\n  "+reason.join("；")});
-        }
-      }
-      m=next;
-      const dead=[...m].find(([,x])=>!x);
-      const badTriangle=cliques.find(nodes=>pop(nodes.reduce((total,w)=>total|m.get(w),0))<3);
-      if(dead||badTriangle){
-        frames.push({m,lines,text:dead?dead[0]+" 的候選已空。":"三角形 "+badTriangle.join("–")+" 的候選聯集少於三色。"});
-        return {frames,m,error:"遮罩推導得到矛盾。",bound:3*pending+1};
-      }
-      frames.push({m,lines,text:lines.length?"這一輪所有公式都使用上輪遮罩，最後同步更新。":"沒有位元再變化，已到固定點。"});
-      if(!lines.length)break;
-    }
-    return {frames,m,bound:3*pending+1};
-  }
-
-  function branchClosure(p,g,base,v){
-    if(base.error||pop(base.m.get(v)||0)!==2)throw Error("示範圖的分支點必須正好有兩個候選色。");
-    const choices=bits(base.m.get(v));
-    const frames=base.frames.map((frame,i)=>({...frame,
-      text:(i===0?"原始局面 · 只有起手四色":"共同推導 · 第 "+i+" 輪")+"\n"+frame.text
-    }));
-    const branches=choices.map((b,i)=>{
-      const c=color(b);
-      const result=localClosure({...p,given:{...p.given,[v]:c}},g,base.m);
-      frames.push({m:result.frames[0].m,text:"草稿 "+(i+1)+" · 暫設 "+v+"="+c+"。正式圖仍保留兩個候選。",
-        lines:[{v,text:"M["+v+"] = "+maskText(base.m.get(v))+" AND "+maskText(b)+" = "+maskText(b)}]});
-      for(const [j,frame] of result.frames.slice(1).entries()){
-        frames.push({...frame,text:"草稿 "+(i+1)+" · "+v+"="+c+" · 第 "+(j+1)+" 輪\n"+frame.text});
-      }
-      if(i+1<choices.length)frames.push({m:base.m,lines:[],text:"保存草稿 "+(i+1)+" 的結果，再回到共同局面。下一份草稿從同一份遮罩開始。"});
-      return result;
-    });
-    const live=branches.filter(branch=>!branch.error);
-    const m=new Map([...g.keys()].map(w=>[w,live.reduce((acc,branch)=>acc|branch.m.get(w),0)]));
-    const lines=[...g.keys()].map(w=>({v:w,text:"M["+w+"] = "+branches.map(branch=>maskText(branch.error?0:branch.m.get(w))).join(" OR ")+" = "+maskText(m.get(w))+(m.get(w)!==base.m.get(w)?"  ← 由 "+maskText(base.m.get(w))+" 縮小":"")}));
-    frames.push({m,lines,merge:true,text:"合併草稿 · 每個點各自做 OR。\nV7 仍可用 3 或 4，V9 的色 1 在兩份草稿都消失。"});
-    const mergeStep=frames.length-1;
-    const finish=live.map(branch=>({branch,sat:matrixClosure(g,branch.m)}))
-      .find(({sat})=>sat.solution);
-    if(finish){
-      const {branch,sat}=finish;
-      const c=color(branch.m.get(v));
-      frames.push({m:branch.m,lines:[],text:"選一套完整填法 · 採用 "+v+"="+c+" 的草稿。剩餘未定點皆為二選一，由 2-SAT 核對這個分支有解。"});
-      for(const assignment of sat.assignments){
-        frames.push({...assignment,text:"2-SAT 落色 · 將這一步的選擇及其蘊涵同時填入。"});
-      }
-      if(!p.edges.every(([a,b])=>sat.solution.get(a)!==sat.solution.get(b)))throw Error("最終填法未通過逐邊核對。");
-      frames.push({m:sat.solution,lines:[...sat.solution].map(([w,mask])=>({v:w,text:w+" = 色 "+color(mask)+"　"+maskText(mask)})),
-        text:"完成 · "+g.size+" 點、"+p.edges.length+" 條邊全部核對通過。",complete:true});
-    }
-    return {frames,m,mergeStep,error:!live.length?"兩份草稿都矛盾。":null};
-  }
-
-  function matrixClosure(g,m){
-    const wide=[...m].filter(([,mask])=>pop(mask)>2);
-    if(wide.length)return {error:"還有三色以上的點："+wide.map(([v,k])=>v+"="+maskText(k)).join("、")+"。本頁保留這個局面，等候新的刪色規則。"};
-    const vars=[...m].filter(([,mask])=>pop(mask)===2).map(([v,mask])=>({v,colors:bits(mask)}));
-    const ids=new Map(vars.map(({v},i)=>[v,i]));
-    const labels=vars.flatMap(({v,colors})=>colors.map(c=>v+"="+color(c)));
-    const bit=i=>1n<<BigInt(i);
-    let rows=labels.map((_,i)=>bit(i));
-    for(const [v,i] of ids)for(const w of g.get(v)){
-      const j=ids.get(w);
-      if(j===undefined||j<=i)continue;
-      for(const c of bits(m.get(v)&m.get(w))){
-        const a=2*i+vars[i].colors.indexOf(c), b=2*j+vars[j].colors.indexOf(c);
-        rows[a]|=bit(b^1);rows[b]|=bit(a^1);
-      }
-    }
-    const frames=[{rows,reach:labels.length>1?1:0}];
-    while(frames.at(-1).reach<labels.length-1){
-      const next=rows.map(row=>rows.reduce((union,other,j)=>row&bit(j)?union|other:union,0n));
-      frames.push({rows:next,reach:frames.at(-1).reach*2});
-      if(next.every((row,i)=>row===rows[i]))break;
-      rows=next;
-    }
-    const last=frames.at(-1).rows;
-    const contradictions=vars.filter((_,i)=>(last[2*i]&bit(2*i+1))&&(last[2*i+1]&bit(2*i)));
-    if(contradictions.length)return {frames,labels,last,contradictions,bit};
-    let selected=0n;
-    const solution=new Map(m),assignments=[];
-    for(let i=0;i<vars.length;i++){
-      if(selected&(bit(2*i)|bit(2*i+1)))continue;
-      const first=selected|last[2*i];
-      const conflicts=vars.some((_,j)=>(first&bit(2*j))&&(first&bit(2*j+1)));
-      const added=(conflicts?last[2*i+1]:last[2*i])&~selected;
-      selected|=added;
-      const lines=[];
-      for(let j=0;j<labels.length;j++)if(added&bit(j)){
-        const {v,colors}=vars[j>>1];
-        solution.set(v,colors[j&1]);
-        lines.push({v,text:labels[j]+"　"+maskText(colors[j&1])});
-      }
-      assignments.push({m:new Map(solution),lines});
-    }
-    return {frames,labels,last,contradictions,bit,solution,assignments};
-  }
-  function history(graph){
-    const adj=new Map();
-    for(const [a,b] of graph.edges){
-      for(const v of [a,b])if(!adj.has(v))adj.set(v,new Set());
-      adj.get(a).add(b);
-      adj.get(b).add(a);
-    }
-    const result=branchClosure(graph,adj,localClosure(graph,adj),"V7");
-    return result.frames.map(frame=>{
-      const [title,...explanation]=frame.text.split("\n");
-      return {
-        title,
-        formula:[...explanation,...frame.lines.map(line=>line.text)].join("\n"),
-        masks:Object.fromEntries(frame.m),
-        focusNode:frame.complete?null:frame.merge?"V9":frame.lines.find(line=>line.v==="V9")?.v||frame.lines[0]?.v||"V7",
-        deps:frame.merge?"合併後尚未決定 V7。":"拖曳頂點可調整位置，前後切步驟會保留位置。",
-        status:frame.complete?"ok":null
-      };
-    });
-  }
-  return {graph:eleven,history};
-})();
-
 const PRESETS = {
-  branchClosure: branchDemo.graph,
+  lcvc_ico42_1063: {name: "LCV 挑戰失敗 ico42_1063（42 點，最小度數5）", edges: [["V0","V14"],["V0","V39"],["V14","V39"],["V1","V13"],["V12","V13"],["V1","V12"],["V2","V13"],["V2","V12"],["V2","V14"],["V12","V14"],["V13","V15"],["V1","V15"],["V6","V15"],["V6","V13"],["V13","V16"],["V2","V16"],["V6","V16"],["V16","V18"],["V2","V18"],["V16","V23"],["V6","V23"],["V7","V19"],["V7","V17"],["V17","V19"],["V6","V17"],["V17","V23"],["V11","V19"],["V19","V20"],["V11","V20"],["V17","V21"],["V7","V21"],["V15","V17"],["V19","V41"],["V17","V41"],["V14","V22"],["V0","V22"],["V14","V18"],["V3","V21"],["V21","V22"],["V3","V22"],["V14","V21"],["V18","V21"],["V18","V23"],["V21","V25"],["V3","V25"],["V21","V23"],["V7","V25"],["V8","V24"],["V24","V25"],["V8","V25"],["V7","V24"],["V11","V26"],["V19","V26"],["V24","V29"],["V8","V29"],["V7","V26"],["V7","V32"],["V24","V32"],["V0","V28"],["V22","V28"],["V3","V27"],["V22","V27"],["V4","V27"],["V4","V28"],["V27","V28"],["V3","V8"],["V8","V27"],["V4","V8"],["V8","V31"],["V4","V31"],["V8","V9"],["V9","V29"],["V29","V32"],["V9","V30"],["V29","V30"],["V9","V31"],["V26","V38"],["V11","V38"],["V30","V37"],["V9","V37"],["V26","V32"],["V29","V38"],["V30","V38"],["V28","V34"],["V0","V34"],["V4","V34"],["V5","V33"],["V33","V34"],["V5","V34"],["V4","V33"],["V31","V33"],["V9","V35"],["V31","V35"],["V33","V35"],["V5","V35"],["V35","V37"],["V5","V37"],["V36","V37"],["V30","V36"],["V10","V11"],["V10","V38"],["V32","V38"],["V10","V39"],["V38","V39"],["V36","V38"],["V12","V39"],["V34","V39"],["V1","V39"],["V34","V36"],["V5","V36"],["V36","V39"],["V39","V40"],["V1","V40"],["V10","V40"],["V15","V40"],["V20","V40"],["V10","V20"],["V15","V41"],["V40","V41"],["V20","V41"]]},
+  lcvc_ico42_2030: {name: "LCV 挑戰失敗 ico42_2030（42 點，最小度數5）", edges: [["V0","V14"],["V4","V14"],["V0","V4"],["V1","V2"],["V2","V39"],["V1","V39"],["V0","V1"],["V1","V14"],["V2","V14"],["V1","V13"],["V13","V40"],["V1","V40"],["V6","V15"],["V6","V13"],["V13","V15"],["V0","V13"],["V13","V18"],["V6","V18"],["V16","V18"],["V6","V16"],["V16","V20"],["V6","V20"],["V7","V16"],["V7","V10"],["V10","V16"],["V7","V18"],["V7","V17"],["V17","V24"],["V7","V24"],["V11","V19"],["V19","V38"],["V11","V38"],["V10","V17"],["V17","V38"],["V17","V19"],["V2","V34"],["V34","V35"],["V2","V35"],["V0","V18"],["V3","V21"],["V21","V22"],["V3","V22"],["V0","V22"],["V18","V22"],["V18","V21"],["V18","V23"],["V7","V23"],["V3","V8"],["V3","V25"],["V8","V25"],["V21","V23"],["V23","V25"],["V21","V25"],["V19","V24"],["V25","V26"],["V8","V26"],["V24","V25"],["V23","V24"],["V19","V26"],["V11","V26"],["V24","V26"],["V0","V28"],["V4","V28"],["V3","V27"],["V22","V27"],["V28","V33"],["V4","V33"],["V27","V28"],["V22","V28"],["V3","V29"],["V8","V29"],["V27","V29"],["V27","V33"],["V29","V33"],["V29","V30"],["V8","V30"],["V9","V30"],["V30","V31"],["V9","V31"],["V30","V33"],["V26","V30"],["V9","V11"],["V11","V30"],["V11","V32"],["V9","V32"],["V4","V5"],["V5","V14"],["V5","V33"],["V2","V5"],["V5","V31"],["V31","V33"],["V12","V31"],["V9","V12"],["V31","V34"],["V5","V34"],["V12","V32"],["V12","V34"],["V10","V38"],["V35","V39"],["V32","V39"],["V32","V35"],["V10","V20"],["V36","V37"],["V32","V37"],["V32","V36"],["V36","V39"],["V32","V38"],["V37","V38"],["V12","V35"],["V36","V41"],["V37","V41"],["V10","V37"],["V10","V41"],["V15","V40"],["V39","V40"],["V36","V40"],["V40","V41"],["V15","V20"],["V15","V41"],["V20","V41"]]},
+  rf_A246: {name: "隨機失敗 A246（28 點）", edges: [["P0","T"],["P1","T"],["I0","T"],["P0","P1"],["I0","P0"],["I0","P1"],["V20","V4"],["V1","V4"],["T","V8"],["P1","V18"],["V19","V9"],["V22","V7"],["V13","V5"],["V11","V17"],["V19","V22"],["V15","V6"],["P0","V6"],["V24","V8"],["P0","V11"],["V5","V9"],["V19","V2"],["V14","V20"],["V15","V4"],["V15","V16"],["I0","V5"],["V22","V23"],["P0","V7"],["T","V10"],["P0","V24"],["V1","V15"],["V2","V9"],["V18","V9"],["V13","V17"],["V10","V24"],["P0","V8"],["V16","V24"],["V11","V21"],["V2","V21"],["V17","V5"],["P1","V12"],["T","V12"],["I0","V12"],["V23","V7"],["V2","V23"],["I0","V3"],["I0","V8"],["T","V15"],["V1","V10"],["T","V6"],["V14","V4"],["V16","V6"],["V10","V4"],["T","V4"],["V15","V20"],["V11","V7"],["V18","V22"],["V19","V23"],["P0","V3"],["V2","V7"],["V22","V9"],["V17","V21"],["V18","V7"],["V21","V9"],["V14","V15"],["V10","V15"],["V1","V14"],["P0","V18"],["V11","V3"],["I0","V13"],["V21","V5"],["P1","V5"],["V17","V3"],["V11","V2"],["V18","V5"],["V13","V3"],["V10","V16"],["V24","V6"],["V10","V8"]]},
+  rf_A299: {name: "隨機失敗 A299（44 點）", edges: [["P0","T"],["P1","T"],["I0","T"],["P0","P1"],["I0","P0"],["I0","P1"],["V32","V9"],["V18","V9"],["I0","V39"],["V11","V8"],["V2","V3"],["V15","V16"],["V35","V8"],["V15","V35"],["V10","V24"],["P0","V40"],["V14","V5"],["V10","V6"],["V14","V24"],["V14","V30"],["V14","V7"],["P0","V32"],["V24","V30"],["V24","V28"],["V32","V37"],["V23","V6"],["V12","V7"],["V18","V37"],["V3","V39"],["V29","V31"],["V28","V40"],["V31","V38"],["V27","V35"],["V12","V24"],["V10","V11"],["V30","V5"],["V27","V8"],["V14","V15"],["V14","V21"],["V11","V21"],["V14","V4"],["V20","V40"],["V29","V30"],["T","V9"],["I0","V40"],["V20","V35"],["V10","V12"],["V6","V8"],["V15","V21"],["V12","V14"],["T","V39"],["V16","V19"],["V17","V21"],["V29","V38"],["T","V3"],["I0","V24"],["V24","V29"],["V2","V39"],["V24","V7"],["V29","V36"],["V40","V6"],["V23","V24"],["V1","V40"],["V16","V26"],["V20","V6"],["V12","V17"],["V4","V5"],["V15","V19"],["V37","V40"],["I0","V13"],["V22","V40"],["I0","V1"],["V12","V21"],["V31","V33"],["V26","V27"],["V18","V40"],["V13","V40"],["V2","V24"],["I0","V22"],["I0","V14"],["V36","V38"],["V16","V27"],["V21","V8"],["V31","V36"],["V25","V37"],["V18","V3"],["V23","V40"],["V24","V3"],["T","V18"],["I0","V29"],["P0","V25"],["V29","V4"],["V24","V33"],["V35","V6"],["I0","V31"],["V15","V20"],["V19","V26"],["V24","V31"],["V26","V35"],["P0","V9"],["V25","V40"],["V3","V40"],["V15","V26"],["V10","V17"],["V15","V40"],["P1","V34"],["T","V34"],["I0","V34"],["V30","V4"],["V15","V27"],["V10","V8"],["V14","V40"],["V25","V32"],["V14","V29"],["V10","V21"],["V15","V8"],["V28","V3"],["I0","V33"],["V24","V36"],["V1","V14"],["V37","V9"],["V23","V28"],["V24","V39"],["V24","V6"],["V1","V22"],["V13","V22"]]},
+  rf_A401: {name: "隨機失敗 A401（39 點）", edges: [["P0","T"],["P1","T"],["I0","T"],["P0","P1"],["I0","P0"],["I0","P1"],["V17","V26"],["V29","V5"],["V1","V11"],["V30","V4"],["V2","V8"],["V16","V6"],["V18","V4"],["V1","V5"],["V21","V30"],["V28","V4"],["V32","V4"],["V10","V2"],["V10","V30"],["P1","V1"],["V13","V30"],["V1","V28"],["P0","V20"],["V29","V6"],["V2","V30"],["V11","V4"],["V3","V32"],["P1","V23"],["V30","V33"],["P0","V34"],["I0","V11"],["V11","V18"],["V1","V9"],["V21","V34"],["V3","V30"],["V23","V29"],["V25","V30"],["V14","V5"],["V5","V9"],["V19","V27"],["I0","V19"],["V24","V27"],["V26","V6"],["V31","V34"],["V25","V33"],["V20","V30"],["V16","V32"],["V13","V20"],["T","V27"],["V12","V15"],["V19","V24"],["P1","V9"],["V23","V32"],["V1","V18"],["P1","V31"],["V21","V31"],["V2","V31"],["V14","V26"],["V17","V6"],["V16","V23"],["V12","V24"],["V15","V19"],["V12","V35"],["V2","V32"],["V14","V7"],["V13","V25"],["V14","V28"],["I0","V1"],["V28","V5"],["V15","V35"],["I0","V27"],["V15","V22"],["V3","V4"],["V30","V32"],["V16","V26"],["V19","V22"],["I0","V35"],["V12","V22"],["I0","V4"],["V2","V23"],["V26","V7"],["V13","V33"],["V30","V8"],["V14","V6"],["V22","V24"],["V12","V27"],["P0","V27"],["V10","V8"],["V14","V29"],["V14","V4"],["V14","V16"],["V23","V31"],["V14","V32"],["P0","V21"],["I0","V20"],["P1","V5"],["V14","V17"],["V18","V28"],["V16","V7"],["P1","V34"],["P0","V33"],["P1","V29"],["V30","V31"],["V23","V6"],["V20","V4"],["V32","V8"],["P0","V13"],["P0","V30"],["I0","V12"],["P0","V19"],["I0","V15"]]},
+  rf_A471: {name: "隨機失敗 A471（30 點）", edges: [["P0","T"],["P1","T"],["I0","T"],["P0","P1"],["I0","P0"],["I0","P1"],["V19","V25"],["V18","V6"],["V10","V3"],["T","V19"],["V10","V20"],["V19","V21"],["V26","V7"],["V16","V26"],["V12","V17"],["V14","V4"],["I0","V14"],["P1","V14"],["V13","V16"],["V18","V7"],["P0","V10"],["V1","V23"],["V16","V25"],["P0","V23"],["V3","V5"],["V12","V24"],["P0","V12"],["T","V7"],["V16","V2"],["V1","V18"],["P0","V9"],["P1","V9"],["I0","V9"],["I0","V24"],["V20","V5"],["V17","V24"],["V11","V14"],["T","V11"],["V11","V4"],["P0","V1"],["P0","V20"],["V21","V6"],["V3","V8"],["V2","V26"],["V13","V25"],["T","V4"],["I0","V4"],["P1","V11"],["V12","V23"],["V25","V26"],["V21","V22"],["V19","V2"],["V22","V25"],["I0","V19"],["V15","V7"],["V2","V25"],["V19","V7"],["V12","V18"],["P0","V17"],["V12","V19"],["V21","V25"],["V20","V8"],["V18","V25"],["T","V18"],["V1","V12"],["V20","V23"],["V18","V26"],["V19","V26"],["V13","V2"],["V12","V6"],["V15","V19"],["V15","V26"],["I0","V17"],["V10","V5"],["V20","V3"],["V1","V3"],["T","V1"],["V1","V10"],["V18","V22"],["V23","V8"],["V12","V21"],["I0","V12"],["V18","V21"],["V23","V3"]]},
+  rf_A695: {name: "隨機失敗 A695（29 點）", edges: [["P0","T"],["P1","T"],["I0","T"],["P0","P1"],["I0","P0"],["I0","P1"],["V17","V22"],["P0","V16"],["V12","V22"],["V17","V2"],["V17","V8"],["V24","V4"],["P1","V25"],["V15","V17"],["V2","V22"],["P0","V20"],["I0","V24"],["P0","V6"],["I0","V7"],["P1","V7"],["I0","V5"],["I0","V21"],["P0","V11"],["I0","V11"],["P1","V5"],["T","V5"],["V5","V7"],["V12","V23"],["P1","V16"],["V12","V21"],["V13","V18"],["I0","V14"],["V14","V18"],["V12","V2"],["P1","V6"],["V17","V25"],["I0","V23"],["V25","V6"],["V17","V20"],["V2","V24"],["I0","V12"],["V21","V22"],["T","V18"],["I0","V18"],["V14","V9"],["P0","V14"],["P0","V18"],["V13","V14"],["I0","V25"],["P0","V25"],["I0","V1"],["I0","V3"],["V11","V17"],["V17","V3"],["V10","V11"],["I0","V19"],["I0","V8"],["V18","V9"],["P0","V13"],["I0","V9"],["V12","V4"],["V2","V4"],["V11","V22"],["V21","V23"],["V3","V8"],["V17","V24"],["V11","V20"],["P0","V10"],["I0","V4"],["I0","V17"],["I0","V10"],["V20","V25"],["V1","V25"],["I0","V15"],["V19","V24"],["P1","V1"],["V16","V6"],["V15","V8"],["V17","V19"],["V11","V21"],["V19","V3"]]},
+  rf_A699: {name: "隨機失敗 A699（44 點）", edges: [["P0","T"],["P1","T"],["I0","T"],["P0","P1"],["I0","P0"],["I0","P1"],["T","V15"],["V13","V27"],["V3","V34"],["V18","V25"],["V19","V37"],["V14","V39"],["V30","V34"],["V29","V30"],["V3","V38"],["V17","V40"],["T","V24"],["V16","V28"],["V13","V23"],["V27","V33"],["V1","V29"],["V17","V18"],["P1","V2"],["I0","V17"],["V37","V6"],["V25","V40"],["V18","V2"],["V13","V15"],["V34","V36"],["V11","V21"],["V1","V3"],["V13","V33"],["T","V9"],["V24","V4"],["T","V28"],["V18","V24"],["V15","V34"],["V22","V34"],["V29","V34"],["T","V34"],["P0","V13"],["I0","V21"],["I0","V22"],["V12","V33"],["V12","V27"],["V32","V35"],["V19","V32"],["V25","V35"],["V23","V5"],["T","V13"],["V34","V38"],["V14","V28"],["V10","V32"],["V24","V28"],["V19","V6"],["T","V17"],["V28","V7"],["V24","V7"],["V2","V20"],["V28","V39"],["V14","V16"],["V17","V19"],["T","V10"],["T","V2"],["T","V6"],["V18","V20"],["V38","V8"],["T","V31"],["V3","V36"],["V1","V11"],["V22","V3"],["V29","V38"],["V12","V22"],["V23","V31"],["T","V23"],["V16","V26"],["V4","V7"],["V10","V16"],["V19","V35"],["V28","V32"],["V26","V28"],["V17","V20"],["V35","V7"],["V28","V35"],["V15","V23"],["V34","V9"],["V15","V5"],["V28","V4"],["V10","V26"],["V32","V39"],["T","V30"],["V15","V33"],["V12","V15"],["V36","V8"],["I0","V1"],["I0","V11"],["V1","V38"],["T","V5"],["V13","V31"],["V17","V37"],["T","V26"],["V25","V7"],["P0","V27"],["V34","V8"],["V21","V29"],["I0","V3"],["I0","V29"],["P0","V22"],["T","V19"],["V14","V32"],["V17","V6"],["V11","V29"],["V3","V8"],["P0","V12"],["P1","V20"],["P1","V17"],["T","V18"],["V15","V22"],["I0","V30"],["V30","V9"],["V10","V14"],["V10","V19"],["V18","V7"],["V17","V25"],["V19","V25"],["V19","V40"]]},
+  rf_C80: {name: "隨機失敗 C80（33 點）", edges: [["P0","C"],["P1","C"],["V13","V6"],["P0","P1"],["P0","V28"],["V23","V24"],["V2","V28"],["V12","V8"],["V10","V8"],["V11","V14"],["V1","V19"],["V22","V8"],["V14","V15"],["V12","V24"],["P1","V21"],["V15","V2"],["V27","V8"],["V18","V23"],["V11","V21"],["V22","V24"],["V21","V25"],["V20","V5"],["V14","V4"],["V11","V8"],["V13","V28"],["V28","V6"],["P1","V5"],["V13","V15"],["C","V8"],["V10","V12"],["I0","V21"],["C","V20"],["V2","V21"],["V24","V8"],["V18","V24"],["I0","V25"],["V11","V25"],["V10","V23"],["V19","V25"],["V28","V8"],["V16","V20"],["C","V23"],["V21","V3"],["P0","V21"],["C","V10"],["V17","V5"],["P1","V7"],["C","V28"],["P1","V20"],["V1","V18"],["V14","V28"],["P1","V3"],["V19","V7"],["V1","V8"],["V28","V4"],["P1","V18"],["V11","V27"],["V23","V5"],["V1","V27"],["P1","V19"],["I0","V19"],["V15","V4"],["V17","V23"],["V14","V9"],["V12","V22"],["V17","V20"],["I0","V7"],["V14","V2"],["V11","V28"],["P0","V3"],["V4","V9"],["I0","P1"],["V24","V26"],["V18","V8"],["V23","V26"],["V14","V21"],["V20","V23"],["V16","V5"],["P1","V23"],["V13","V4"],["V21","V28"],["V15","V28"],["V4","V6"],["V1","V11"],["V11","V19"],["V18","V19"],["V28","V9"],["V16","V17"],["V12","V23"],["V18","V26"],["P0","T"],["P1","T"],["C","T"]]},
+  rf_C322: {name: "隨機失敗 C322（42 點）", edges: [["P0","C"],["P1","C"],["V26","V27"],["P0","P1"],["V13","V37"],["V12","V26"],["V15","V6"],["V3","V7"],["V13","V5"],["V8","V9"],["V21","V27"],["V15","V7"],["V16","V33"],["V11","V6"],["V37","V5"],["V3","V5"],["V23","V9"],["P0","V31"],["I0","V2"],["V10","V23"],["V1","V29"],["C","V4"],["P1","V3"],["C","V12"],["V27","V3"],["V2","V7"],["V31","V6"],["V13","V30"],["P1","V12"],["V3","V34"],["V10","V35"],["V22","V31"],["V10","V15"],["V36","V5"],["V19","V7"],["V16","V7"],["V11","V20"],["V17","V8"],["V17","V25"],["V33","V7"],["V24","V33"],["V19","V20"],["V19","V32"],["V16","V37"],["V10","V17"],["V23","V8"],["V20","V28"],["P0","V6"],["V14","V15"],["V22","V6"],["V1","V11"],["V1","V26"],["V3","V30"],["V2","V24"],["V19","V29"],["V14","V17"],["V6","V8"],["C","V11"],["V13","V3"],["V10","V7"],["V18","V3"],["V2","V29"],["V22","V3"],["V3","V31"],["V1","V19"],["V28","V32"],["V12","V3"],["V11","V26"],["V19","V2"],["V14","V6"],["V23","V7"],["P0","V3"],["V27","V29"],["V24","V27"],["V28","V8"],["V15","V3"],["V16","V30"],["V24","V7"],["V11","V8"],["V16","V24"],["V15","V35"],["V30","V37"],["V18","V5"],["V19","V28"],["V30","V7"],["V16","V5"],["V16","V18"],["V7","V8"],["V12","V4"],["V11","V28"],["V28","V7"],["V11","V19"],["V20","V32"],["I0","V19"],["V27","V34"],["V3","V36"],["V18","V34"],["V25","V8"],["V11","V12"],["V2","V27"],["V13","V36"],["V11","V4"],["V26","V3"],["V16","V34"],["V17","V9"],["V17","V6"],["V25","V6"],["V10","V9"],["V21","V34"],["C","V6"],["V3","V6"],["V1","V27"],["V14","V35"],["V17","V35"],["V16","V21"],["V16","V27"],["I0","V7"],["P0","T"],["P1","T"],["C","T"]]},
+  rf_C364: {name: "隨機失敗 C364（21 點）", edges: [["P0","C"],["P1","C"],["V10","V8"],["P0","P1"],["V14","V9"],["V16","V5"],["V10","V11"],["P1","V11"],["P1","V4"],["P1","V8"],["V11","V8"],["V16","V3"],["I0","V14"],["V10","V3"],["V1","V14"],["V4","V9"],["V4","V7"],["C","V13"],["V15","V9"],["I0","V6"],["C","V8"],["P1","V7"],["V1","V4"],["V13","V15"],["V11","V3"],["V14","V7"],["V10","V9"],["P1","V14"],["P1","V13"],["P1","V9"],["P1","V5"],["V10","V15"],["P1","V10"],["V10","V5"],["V11","V5"],["V3","V5"],["V12","V13"],["V10","V16"],["V13","V8"],["V4","V6"],["V12","V8"],["V14","V15"],["P0","V13"],["V15","V8"],["V13","V14"],["I0","V4"],["I0","V1"],["V1","V2"],["V2","V4"],["V1","V7"],["V12","V15"],["V2","V7"],["V6","V9"],["I0","V9"],["P0","T"],["P1","T"],["C","T"]]},
+  rf_C498: {name: "隨機失敗 C498（41 點）", edges: [["P0","C"],["P1","C"],["V22","V32"],["P0","P1"],["C","V15"],["V24","V9"],["V20","V33"],["V12","V35"],["V12","V31"],["C","V24"],["V10","V18"],["V26","V8"],["P1","V25"],["V34","V4"],["V28","V4"],["V22","V25"],["V15","V27"],["V33","V6"],["V2","V30"],["V17","V36"],["V10","V15"],["V24","V25"],["V33","V8"],["V11","V29"],["V27","V9"],["I0","V7"],["V10","V25"],["V5","V8"],["V19","V23"],["V26","V36"],["V15","V9"],["I0","V4"],["V10","V9"],["V18","V9"],["P1","V10"],["V10","V14"],["V1","V31"],["V2","V35"],["V22","V24"],["C","V20"],["V15","V24"],["V24","V6"],["V15","V28"],["I0","V16"],["V13","V34"],["V2","V31"],["V20","V35"],["V12","V33"],["V10","V24"],["V16","V7"],["V10","V32"],["C","V25"],["V13","V14"],["I0","V34"],["V19","V2"],["V26","V5"],["V24","V30"],["V26","V29"],["C","V3"],["V19","V33"],["V2","V3"],["V10","V27"],["P0","V25"],["V21","V33"],["V20","V3"],["V1","V12"],["V1","V35"],["V18","V27"],["V24","V3"],["V24","V32"],["C","V6"],["V25","V3"],["V2","V23"],["V2","V26"],["V2","V21"],["V23","V33"],["V36","V5"],["V3","V35"],["V10","V7"],["V12","V20"],["V13","V16"],["V16","V34"],["V24","V33"],["V3","V30"],["V14","V34"],["V10","V4"],["V28","V34"],["V15","V4"],["V25","V32"],["P1","V15"],["V11","V24"],["V29","V8"],["V29","V33"],["V12","V2"],["V29","V36"],["V19","V21"],["V10","V13"],["C","V33"],["V13","V7"],["I0","V10"],["V10","V34"],["V10","V28"],["V29","V5"],["V21","V26"],["V24","V26"],["V1","V2"],["V24","V29"],["V2","V33"],["V17","V5"],["V17","V29"],["V27","V28"],["V11","V33"],["V21","V8"],["V26","V30"],["P0","T"],["P1","T"],["C","T"]]},
+  rf_C558: {name: "隨機失敗 C558（41 點）", edges: [["P0","C"],["P1","C"],["V11","V19"],["P0","P1"],["V23","V36"],["V11","V36"],["V25","V5"],["V30","V36"],["V36","V6"],["V25","V27"],["V18","V33"],["V19","V36"],["P1","V35"],["V25","V3"],["C","V23"],["V21","V24"],["V31","V36"],["V15","V30"],["I0","V31"],["V19","V22"],["V16","V6"],["V14","V32"],["V16","V32"],["V20","V36"],["V17","V6"],["V20","V24"],["V20","V7"],["C","V13"],["V29","V8"],["I0","V36"],["V12","V20"],["V17","V29"],["V1","V34"],["V13","V21"],["V17","V36"],["V16","V29"],["V1","V12"],["V30","V6"],["V20","V4"],["V10","V26"],["V24","V8"],["V1","V20"],["V13","V20"],["V28","V29"],["V13","V19"],["V10","V32"],["V11","V12"],["V16","V33"],["V21","V28"],["V20","V34"],["V22","V36"],["V23","V30"],["V20","V8"],["V32","V33"],["V13","V31"],["V26","V27"],["V27","V5"],["V10","V2"],["I0","V23"],["V10","V14"],["V10","V33"],["V11","V13"],["V16","V35"],["V26","V6"],["V13","V28"],["V29","V6"],["V22","V31"],["P0","V6"],["C","V6"],["V15","V23"],["V12","V36"],["V23","V31"],["V18","V25"],["V11","V20"],["V10","V16"],["V2","V5"],["V36","V9"],["V28","V8"],["V27","V29"],["C","V30"],["V19","V31"],["V10","V25"],["V1","V36"],["V29","V33"],["V16","V26"],["P0","V35"],["V24","V4"],["V36","V8"],["V12","V9"],["V14","V33"],["V12","V7"],["V20","V21"],["V10","V5"],["V12","V34"],["V11","V7"],["V3","V33"],["V1","V9"],["V27","V6"],["V25","V33"],["C","V35"],["V17","V8"],["V18","V27"],["C","V28"],["V10","V3"],["V29","V35"],["V2","V27"],["V10","V27"],["V18","V29"],["V28","V35"],["V24","V28"],["V13","V23"],["P0","V16"],["V21","V4"],["C","V15"],["P0","T"],["P1","T"],["C","T"]]},
+  fail1: {name: "失敗圖 1（21 點）舊版死路 V7", edges: [["P0","C"],["P1","C"],["V10","V8"],["P0","P1"],["V14","V9"],["V16","V5"],["V10","V11"],["P1","V11"],["P1","V4"],["P1","V8"],["V11","V8"],["V16","V3"],["I0","V14"],["V10","V3"],["V1","V14"],["V4","V9"],["V4","V7"],["C","V13"],["V15","V9"],["I0","V6"],["C","V8"],["P1","V7"],["V1","V4"],["V13","V15"],["V11","V3"],["V14","V7"],["V10","V9"],["P1","V14"],["P1","V13"],["P1","V9"],["P1","V5"],["V10","V15"],["P1","V10"],["V10","V5"],["V11","V5"],["V3","V5"],["V12","V13"],["V10","V16"],["V13","V8"],["V4","V6"],["V12","V8"],["V14","V15"],["P0","V13"],["V15","V8"],["V13","V14"],["I0","V4"],["I0","V1"],["V1","V2"],["V2","V4"],["V1","V7"],["V12","V15"],["V2","V7"],["V6","V9"],["I0","V9"],["P0","T"],["P1","T"],["C","T"]]},
+  fail2: {name: "失敗圖 2（28 點）舊版死路 V11", edges: [["P0","T"],["P1","T"],["I0","T"],["P0","P1"],["I0","P0"],["I0","P1"],["V20","V4"],["V1","V4"],["T","V8"],["P1","V18"],["V19","V9"],["V22","V7"],["V13","V5"],["V11","V17"],["V19","V22"],["V15","V6"],["P0","V6"],["V24","V8"],["P0","V11"],["V5","V9"],["V19","V2"],["V14","V20"],["V15","V4"],["V15","V16"],["I0","V5"],["V22","V23"],["P0","V7"],["T","V10"],["P0","V24"],["V1","V15"],["V2","V9"],["V18","V9"],["V13","V17"],["V10","V24"],["P0","V8"],["V16","V24"],["V11","V21"],["V2","V21"],["V17","V5"],["P1","V12"],["T","V12"],["I0","V12"],["V23","V7"],["V2","V23"],["I0","V3"],["I0","V8"],["T","V15"],["V1","V10"],["T","V6"],["V14","V4"],["V16","V6"],["V10","V4"],["T","V4"],["V15","V20"],["V11","V7"],["V18","V22"],["V19","V23"],["P0","V3"],["V2","V7"],["V22","V9"],["V17","V21"],["V18","V7"],["V21","V9"],["V14","V15"],["V10","V15"],["V1","V14"],["P0","V18"],["V11","V3"],["I0","V13"],["V21","V5"],["P1","V5"],["V17","V3"],["V11","V2"],["V18","V5"],["V13","V3"],["V10","V16"],["V24","V6"],["V10","V8"]]},
+  fail3: {name: "失敗圖 3（29 點）舊版死路 V22", edges: [["P0","T"],["P1","T"],["I0","T"],["P0","P1"],["I0","P0"],["I0","P1"],["V17","V22"],["P0","V16"],["V12","V22"],["V17","V2"],["V17","V8"],["V24","V4"],["P1","V25"],["V15","V17"],["V2","V22"],["P0","V20"],["I0","V24"],["P0","V6"],["I0","V7"],["P1","V7"],["I0","V5"],["I0","V21"],["P0","V11"],["I0","V11"],["P1","V5"],["T","V5"],["V5","V7"],["V12","V23"],["P1","V16"],["V12","V21"],["V13","V18"],["I0","V14"],["V14","V18"],["V12","V2"],["P1","V6"],["V17","V25"],["I0","V23"],["V25","V6"],["V17","V20"],["V2","V24"],["I0","V12"],["V21","V22"],["T","V18"],["I0","V18"],["V14","V9"],["P0","V14"],["P0","V18"],["V13","V14"],["I0","V25"],["P0","V25"],["I0","V1"],["I0","V3"],["V11","V17"],["V17","V3"],["V10","V11"],["I0","V19"],["I0","V8"],["V18","V9"],["P0","V13"],["I0","V9"],["V12","V4"],["V2","V4"],["V11","V22"],["V21","V23"],["V3","V8"],["V17","V24"],["V11","V20"],["P0","V10"],["I0","V4"],["I0","V17"],["I0","V10"],["V20","V25"],["V1","V25"],["I0","V15"],["V19","V24"],["P1","V1"],["V16","V6"],["V15","V8"],["V17","V19"],["V11","V21"],["V19","V3"]]},
+  fail4: {name: "失敗圖 4（29 點）舊版死路 V14", edges: [["P0","C"],["P1","C"],["V20","V3"],["P0","P1"],["V1","V5"],["I0","V8"],["V14","V15"],["V12","V3"],["C","V23"],["V11","V9"],["V15","V17"],["V12","V15"],["V2","V3"],["V13","V15"],["V12","V20"],["V13","V4"],["V12","V22"],["V12","V19"],["V10","V16"],["P1","V10"],["C","V7"],["V11","V2"],["V14","V17"],["V11","V6"],["V10","V12"],["P1","V12"],["V14","V6"],["V13","V24"],["P1","V18"],["V19","V20"],["V5","V8"],["V12","V24"],["V12","V2"],["I0","P1"],["V15","V8"],["V15","V22"],["I0","V7"],["I0","V16"],["V19","V3"],["V13","V14"],["V24","V4"],["V15","V5"],["V16","V18"],["V17","V6"],["V2","V24"],["V2","V6"],["V11","V15"],["V3","V5"],["V14","V24"],["V11","V17"],["V12","V16"],["I0","P0"],["C","V5"],["C","V21"],["V5","V7"],["V1","V3"],["C","V12"],["I0","V15"],["V21","V5"],["I0","V22"],["V1","V2"],["V5","V9"],["V1","V11"],["V21","V23"],["V15","V4"],["V7","V8"],["V23","V7"],["P1","V16"],["V14","V2"],["V1","V9"],["V20","V5"],["V21","V7"],["V16","V22"],["V12","V4"],["I0","C"],["V10","V18"],["C","V20"],["V15","V9"],["P0","T"],["P1","T"],["C","T"]]},
+  ce12: {name: "反例（12 點）舊版死路 V8", edges: [["P0","T"],["P1","T"],["I0","T"],["P0","P1"],["I0","P0"],["I0","P1"],["V2","V7"],["V1","V6"],["T","V5"],["V3","V6"],["I0","V5"],["V3","V5"],["V4","V8"],["P1","V3"],["V2","V4"],["P1","V6"],["I0","V8"],["V2","V6"],["T","V3"],["V6","V8"],["V6","V7"],["I0","V6"],["V1","V2"],["I0","V4"],["V4","V5"],["V4","V6"],["V3","V4"],["V7","V8"],["V2","V8"],["V1","V4"]]},
+  ce11: {name: "反例（11 點，外拓 T）舊版死路", edges: [["P0","C"],["P1","C"],["P0","V5"],["P0","P1"],["P1","V5"],["V2","V3"],["I0","V1"],["V3","V5"],["V2","V4"],["V1","V2"],["V1","V4"],["C","V1"],["C","V2"],["P0","V6"],["I0","V3"],["P0","V3"],["V3","V4"],["C","V6"],["V3","V6"],["V2","V6"],["I0","C"],["I0","V4"],["C","V5"],["I0","V5"],["P0","T"],["P1","T"],["C","T"]]},
+  ce20: {name: "反例（20 點，外拓 T）舊版死路 V11", edges: [["P0","C"],["P1","C"],["V12","V6"],["P0","P1"],["V12","V15"],["P0","V5"],["V1","V4"],["C","V2"],["V6","V8"],["P0","V2"],["I0","V13"],["I0","V11"],["I0","V15"],["P1","V9"],["V15","V3"],["V15","V7"],["V3","V7"],["I0","P0"],["V11","V5"],["I0","V6"],["P0","V10"],["V11","V14"],["C","V9"],["V2","V9"],["V5","V9"],["V15","V9"],["P0","V14"],["I0","V8"],["P0","V11"],["V15","V5"],["V5","V7"],["V15","V4"],["P0","V9"],["P1","V1"],["I0","V14"],["V11","V15"],["V1","V8"],["V1","V6"],["V12","V4"],["V3","V9"],["I0","V12"],["V7","V9"],["V1","V9"],["I0","V1"],["V1","V10"],["V4","V9"],["I0","V10"],["P1","V10"],["V4","V6"],["V13","V8"],["V1","V13"],["P0","T"],["P1","T"],["C","T"]]},
   fritsch: {
     name: "Fritsch 圖 (10V)",
     edges: [
@@ -640,14 +488,20 @@ function computeTutteLayout(g, deterministic = false) {
     adj[u].push(v); adj[v].push(u);
   }
   const pos = {};
-  const o0 = g.outer[0], o1 = g.outer[1], o2 = g.outer[2];
-  pos[o0] = { x: 350, y: 45 };
-  pos[o1] = { x: 70, y: 475 };
-  pos[o2] = { x: 630, y: 475 };
+  if (g.ring) {
+    g.ring.forEach((v, k) => {
+      const t = 2 * Math.PI * k / g.ring.length - Math.PI / 2;
+      pos[v] = { x: 350 + 285 * Math.cos(t), y: 262 + 225 * Math.sin(t) };
+    });
+  } else {
+    pos[g.outer[0]] = { x: 450, y: 50 };
+    pos[g.outer[1]] = { x: 60, y: 670 };
+    pos[g.outer[2]] = { x: 840, y: 670 };
+  }
 
-  const outerSet = new Set(g.outer);
+  const outerSet = new Set(g.ring || g.outer);
   for (const n of nodes) {
-    if (!outerSet.has(n)) pos[n] = { x: 350 + (deterministic ? 0 : (Math.random() - 0.5) * 40), y: 300 + (deterministic ? 0 : (Math.random() - 0.5) * 40) };
+    if (!outerSet.has(n)) pos[n] = { x: 450 + (deterministic ? 0 : (Math.random() - 0.5) * 40), y: 400 + (deterministic ? 0 : (Math.random() - 0.5) * 40) };
   }
   for (let iter = 0; iter < (deterministic ? 800 : 180); iter++) {
     for (const n of nodes) {
@@ -656,6 +510,73 @@ function computeTutteLayout(g, deterministic = false) {
       for (const nb of adj[n]) { sx += pos[nb].x; sy += pos[nb].y; }
       pos[n].x = sx / adj[n].length;
       pos[n].y = sy / adj[n].length;
+    }
+  }
+  return pos;
+}
+
+
+function hasCrossing(pos, edges) {
+  const cross = (a,b,c) => (b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x);
+  for (let i = 0; i < edges.length; i++) for (let j = i+1; j < edges.length; j++) {
+    const [u,v] = edges[i], [w,x] = edges[j];
+    if (u===w || u===x || v===w || v===x) continue;
+    const a=pos[u], b=pos[v], c=pos[w], d=pos[x];
+    if (cross(a,b,c)*cross(a,b,d)<0 && cross(c,d,a)*cross(c,d,b)<0) return true;
+  }
+  return false;
+}
+function spreadLayout(pos0, g) {
+  const fixed = new Set(g.ring || g.outer);
+  const pos = {}; for (const k in pos0) pos[k] = {x: pos0[k].x, y: pos0[k].y};
+  const names = Object.keys(pos), adj = {};
+  for (const n of names) adj[n] = [];
+  for (const [u,v] of g.edges) { adj[u].push(v); adj[v].push(u); }
+  const cross = (a,b,c) => (b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x);
+  const segX = (a,b,c,d) => cross(a,b,c)*cross(a,b,d) < 0 && cross(c,d,a)*cross(c,d,b) < 0;
+  const inc = {}; for (const n of names) inc[n] = g.edges.filter(([u,v]) => u===n || v===n);
+  const okAt = n => {
+    for (const [u,v] of inc[n]) for (const [w,x] of g.edges) {
+      if (u===w || u===x || v===w || v===x) continue;
+      if (segX(pos[u],pos[v],pos[w],pos[x])) return false;
+    }
+    return true;
+  };
+  // 加權重心嵌入（Tutte）：權重恆為正，所以保證不交叉；反覆依邊長調權重，把擠在一起的短邊撐開
+  const P = 0.5;
+  for (let round = 0; round < 12; round++) {
+    const w = {};
+    for (const n of names) w[n] = adj[n].map(m => Math.pow(Math.max(Math.hypot(pos[n].x-pos[m].x, pos[n].y-pos[m].y), 1e-3), P));
+    for (let sweep = 0; sweep < 40; sweep++) for (const n of names) {
+      if (fixed.has(n) || !adj[n].length) continue;
+      let sx = 0, sy = 0, sw = 0;
+      adj[n].forEach((m, idx) => { sx += w[n][idx]*pos[m].x; sy += w[n][idx]*pos[m].y; sw += w[n][idx]; });
+      pos[n].x = sx/sw; pos[n].y = sy/sw;
+    }
+  }
+  if (hasCrossing(pos, g.edges)) for (const n of names) { pos[n].x = pos0[n].x; pos[n].y = pos0[n].y; }
+  // 再做局部力導向微調：每次移動都檢查不產生交叉
+  const k = Math.sqrt(780 * 620 / names.length) * 0.8;
+  for (let it = 0; it < 500; it++) {
+    const T = Math.max(1.5, 14 * (1 - it/500));
+    for (const n of names) {
+      if (fixed.has(n)) continue;
+      let fx = 0, fy = 0;
+      for (const m of names) {
+        if (m === n) continue;
+        const dx = pos[n].x - pos[m].x, dy = pos[n].y - pos[m].y, d = Math.max(Math.hypot(dx,dy), 0.5);
+        const f = k*k / (d*d); fx += dx*f; fy += dy*f;
+      }
+      for (const m of adj[n]) {
+        const dx = pos[m].x - pos[n].x, dy = pos[m].y - pos[n].y, d = Math.hypot(dx,dy);
+        fx += dx*d/(k*4); fy += dy*d/(k*4);
+      }
+      const mag = Math.hypot(fx,fy); if (mag < 1e-9) continue;
+      const s = Math.min(T, mag*5) / mag;
+      const ox = pos[n].x, oy = pos[n].y;
+      const nx = Math.min(870, Math.max(30, ox + fx*s)), ny = Math.min(690, Math.max(30, oy + fy*s));
+      pos[n].x = nx; pos[n].y = ny;
+      if (!okAt(n)) { pos[n].x = ox + (nx-ox)/2; pos[n].y = oy + (ny-oy)/2; if (!okAt(n)) { pos[n].x = ox; pos[n].y = oy; } }
     }
   }
   return pos;
@@ -695,6 +616,109 @@ function certifiedTriangle(g) {
     if (cross(a,b,c)*cross(a,b,d)<0 && cross(c,d,a)*cross(c,d,b)<0) return null;
   }
   return pos;
+}
+
+function buildPolygonGraph(edges, layout) {
+  // 第一步：暫去最大度點 r，其鄰點依環序成為 o（outer）；內點若連到連續三個以上的 o 即為 i。
+  // 第二步：i 多於一個時，加 fo（fake outer）接到連續四個 o，使其中間兩個 o 變內點，直到 i≤1。
+  const adj = new Map();
+  for (const [a,b] of edges) {
+    if (!adj.has(a)) adj.set(a,new Set());
+    if (!adj.has(b)) adj.set(b,new Set());
+    adj.get(a).add(b); adj.get(b).add(a);
+  }
+  const names = [...adj.keys()].sort();
+  if (!layout || edges.length !== 3*names.length-6) return null;
+  let r = names[0];
+  for (const v of names) if (adj.get(v).size > adj.get(r).size) r = v;
+  const ang = [...adj.get(r)].map(v => [Math.atan2(layout[v].y-layout[r].y, layout[v].x-layout[r].x), v]).sort((x,y)=>x[0]-y[0]);
+  let gi = 0, gap = -1;
+  for (let i = 0; i < ang.length; i++) {
+    const d = (((ang[(i+1)%ang.length][0]-ang[i][0])+2*Math.PI)%(2*Math.PI)) || 2*Math.PI;
+    if (d > gap) { gap = d; gi = i; }
+  }
+  const ring = ang.map((_,i) => ang[(gi+1+i)%ang.length][1]);
+  for (let i = 0; i < ring.length; i++) if (!adj.get(ring[i]).has(ring[(i+1)%ring.length])) return null;
+  const removedNbrs = ring.slice(), fo = [];
+  const out = edges.filter(([a,b]) => a !== r && b !== r).map(e => [e[0],e[1]]);
+  for (const v of ring) adj.get(v).delete(r);
+  adj.delete(r);
+  const findI = () => {
+    const n = ring.length, inRing = new Set(ring), res = [];
+    for (const x of adj.keys()) {
+      if (inRing.has(x)) continue;
+      const t = ring.map(v => adj.get(x).has(v));
+      for (let i = 0; i < n; i++) if (t[i] && t[(i+1)%n] && t[(i+2)%n]) { res.push({x, i}); break; }
+    }
+    return res;
+  };
+  const withFo = (i0, k, L) => {        // fo 接 ring[i0..i0+L-1]（連續 L 個 o），中間 L-2 個變內點
+    const n = ring.length;
+    if (n < L) return null;
+    const idx = []; for (let d = 0; d < L; d++) idx.push((i0 + d) % n);
+    const name = "FO" + (k + 1), mid = new Set(idx.slice(1, L - 1)), keep = [];
+    for (let q = 0; q < n; q++) {
+      const pos = (idx[0] + 1 + q) % n;
+      if (pos === idx[1]) keep.push(name);
+      else if (!mid.has(pos)) keep.push(ring[pos]);
+    }
+    return {name, newRing: keep, idx, L};
+  };
+  const foLen = [];
+  let guard = 0;
+  while (findI().length > 1 && guard++ < 4 * names.length) {
+    const cur = findI().length;
+    let best = null;
+    for (let L = 4; L <= ring.length && !(best && best.cnt < cur); L++) {   // 先試 4 個，不行才加長
+      for (let i0 = 0; i0 < ring.length; i0++) {
+        const w = withFo(i0, fo.length, L);
+        if (!w) continue;
+        const saveRing = ring.slice(), saveAdj = new Map([...adj].map(([k,v]) => [k,new Set(v)]));
+        adj.set(w.name, new Set());
+        for (const d of w.idx.map(q => ring[q])) { adj.get(w.name).add(d); adj.get(d).add(w.name); }
+        ring.splice(0, ring.length, ...w.newRing);
+        const cnt = findI().length;
+        ring.splice(0, ring.length, ...saveRing);
+        adj.clear(); for (const [k,v] of saveAdj) adj.set(k,v);
+        if (!best || cnt < best.cnt) best = {w, cnt};
+      }
+    }
+    if (!best || best.cnt >= cur) break;
+    const w = best.w, touched = w.idx.map(q => ring[q]);
+    adj.set(w.name, new Set());
+    for (const d of touched) { adj.get(w.name).add(d); adj.get(d).add(w.name); out.push([w.name, d]); }
+    ring.splice(0, ring.length, ...w.newRing);
+    fo.push(w.name); foLen.push(w.L);
+  }
+  const R = findI(), n = ring.length;
+  const pick = a => a[Math.floor(Math.random()*a.length)];
+  let start = {}, I = null, outer;
+  if (R.length === 1) {
+    const {x,i} = R[0], a = ring[i], b = ring[(i+1)%n], c = ring[(i+2)%n];
+    const ac = pick([[2,4],[4,2],[2,2],[4,4]].filter(([p,q]) => !(p === q && adj.get(a).has(c))));
+    start = {[b]:1,[x]:3,[a]:ac[0],[c]:ac[1]}; outer = [a,b,c]; I = x;
+  } else {
+    if (R.length === 0) {
+      // 無 i：隨機取「一組」三個相鄰的 o，給三個互不相同的顏色（色名可任意對應，故固定為 1、2、3）
+      const k = Math.floor(Math.random() * n);
+      outer = [ring[k], ring[(k+1)%n], ring[(k+2)%n]]; I = outer[1];
+      start = {[outer[0]]: 1, [outer[1]]: 2, [outer[2]]: 3};
+    } else {
+      outer = [ring[0], ring[1], ring[2]]; I = ring[1];
+      start = {[ring[0]]: 1, [ring[1]]: 2};   // 仍多於一個 i：只固定相鄰兩個 o，破除對稱
+    }
+  }
+  const oList = ring.filter(v => !fo.includes(v));
+  const iList = R.map(q => q.x);
+  const note = "第一步：暫去 " + r + "，o（外圈 " + ring.length + " 點，依環序）= " + ring.join("、") +
+    "；i = " + (iList.join("、") || "無") + "。" +
+    "第二步：" + (fo.length ? "增 fo " + fo.map((f,k) => f + "（接連續 " + foLen[k] + " 個 o）").join("、") + "，i 剩 " + iList.length + " 個。" : (iList.length > 1 ? "i 有 " + iList.length + " 個，但沒有找到能減少 i 的 fo。" : "i 不多於一個，不需增 fo。")) +
+    (iList.length > 1 ? "（仍多於一個 i）" : "") +
+    (R.length === 1 ? " 起手：" + outer[1] + "=色1、" + I + "=色3，兩側隨機。" :
+      R.length === 0 ? " 無 i：隨機取一組相鄰 o " + outer.join("–") + "，依序給色1、色2、色3。" :
+      " 仍多於一個 i：只固定相鄰兩個 o（" + ring[0] + "=色1、" + ring[1] + "=色2）破除對稱。") +
+    " 不補回 " + r + "，完成後檢查 o 是否只用三色。";
+  return {graph: {name:"polygon", edges: out, outer, i: I, start, ring, fo, foLen, removedPoint: r, removedNbrs}, note};
 }
 
 function inferOuter(input) {
@@ -1168,19 +1192,49 @@ function solveGraphEngine(g, silentMode) {
       break;
     }
 
-    candidates2or3.sort((a, b) => {
-      const degA = adj[a].filter(x => popcount(masks[x]) > 1).length;
-      const degB = adj[b].filter(x => popcount(masks[x]) > 1).length;
-      return degB - degA;
-    });
+    // LCV 規則（確定性，無隨機）：
+    //  選點：候選數最少 → 未定鄰點最多 → 點名排序
+    //  選色：該點各可選色中，「也出現在未定鄰點候選裡的鄰點數」最少者 → 色號最小者
+    const unDeg = n => adj[n].filter(x => popcount(masks[x]) > 1).length;
+    candidates2or3.sort((a, b) =>
+      popcount(masks[a]) - popcount(masks[b]) ||
+      unDeg(b) - unDeg(a) ||
+      (a < b ? -1 : a > b ? 1 : 0));
     const pickNode = candidates2or3[0];
-    const availBits = [1, 2, 4, 8].filter(b => masks[pickNode] & b);
-    let chosenBit = availBits[0];
-    if (tieMode === "preferT" && availBits.includes(tBit)) {
-      chosenBit = tBit;
-    } else if (tieMode === "random") {
-      chosenBit = availBits[Math.floor(Math.random() * availBits.length)];
+    // 【二階反證】假設 pickNode = 某色，以遮罩＋全場 Matrix 推到底；推出矛盾就排除該色（必然成立的推導）
+    {
+      const closure2 = (m) => {
+        for (let kk = 0; kk < 400; kk++) {
+          const pr = propagate(m, false);
+          if (pr.conflict) return false;
+          if (nodes.every(n => popcount(m[n]) === 1)) return true;
+          const r = runFullFieldMatrixStep(m);
+          if (r.status === "conflict") return false;
+          if (r.status === "solved") return true;
+          if (r.status === "forced") { for (const [a2, b2] of Object.entries(r.forced)) m[a2] = b2; continue; }
+          if (r.status === "pruned") { m[r.node] = r.nextMask; if (!r.nextMask) return false; continue; }
+          break;
+        }
+        return true;
+      };
+      const bad = [1, 2, 4, 8].filter(b => (masks[pickNode] & b) && !closure2(Object.assign({}, masks, { [pickNode]: b })));
+      if (bad.length && bad.length < popcount(masks[pickNode])) {
+        const prev2 = masks[pickNode];
+        for (const b of bad) masks[pickNode] &= ~b;
+        record(
+          "二階反證：" + pickNode + " 排除色 " + bad.map(bitToColor).join("、") + "　〔推導〕",
+          "假設 " + pickNode + " 為色 " + bad.map(bitToColor).join("／") + "，以遮罩排除＋全場 Matrix 推到底皆出現矛盾，故必不成立。\nM[" + pickNode + "] 從 " + toBin(prev2) + " → " + toBin(masks[pickNode]),
+          pickNode,
+          "排除後回到遮罩排除與全場 Matrix"
+        );
+        continue;
+      }
     }
+    const availBits = [1, 2, 4, 8].filter(b => masks[pickNode] & b);
+    const lcvCost = bit => adj[pickNode].filter(x => popcount(masks[x]) > 1 && (masks[x] & bit)).length;
+    const lcvInfo = availBits.map(b => "色" + bitToColor(b) + "→影響 " + lcvCost(b) + " 個鄰點").join("；");
+    const sortedBits = availBits.slice().sort((x, y) => lcvCost(x) - lcvCost(y) || x - y);
+    const chosenBit = sortedBits[0];
 
     const restMask = masks[pickNode] & ~chosenBit;
     if (restMask > 0 && !silentMode) {
@@ -1192,8 +1246,8 @@ function solveGraphEngine(g, silentMode) {
     masks[pickNode] = chosenBit;
     const unfixedDeg = adj[pickNode].filter(x => popcount(masks[x]) > 1).length;
     record(
-      "猜測給值（" + prevCnt + " 選 1）：" + pickNode + " 暫設為 " + toBin(chosenBit) + " (色 " + bitToColor(chosenBit) + ")",
-      "全場 Matrix 無新推導，從候選數為 2 或 3 的點中挑選影響最大點 " + pickNode + "（" + unfixedDeg + " 個未定鄰點）。\nM[" + pickNode + "] 從 " + toBin(prevM) + " 暫設為 " + toBin(chosenBit) + "。",
+      "LCV 給值（" + prevCnt + " 選 1）：" + pickNode + " 暫設為 " + toBin(chosenBit) + " (色 " + bitToColor(chosenBit) + ")　〔給值，非推導〕",
+      "全場 Matrix 無新推導。LCV 規則：候選數最少的點 " + pickNode + "（" + unfixedDeg + " 個未定鄰點）；各色影響：" + lcvInfo + "，取影響最小者。\nM[" + pickNode + "] 從 " + toBin(prevM) + " 暫設為 " + toBin(chosenBit) + "。",
       pickNode,
       "猜測給值後重新回到遮罩排除與全場 Matrix 優先檢查"
     );
@@ -1298,8 +1352,8 @@ function getSvgCoords(evt) {
   if (!ctm) return { x: 0, y: 0 };
   const transformed = pt.matrixTransform(ctm.inverse());
   return {
-    x: Math.max(25, Math.min(675, transformed.x)),
-    y: Math.max(25, Math.min(495, transformed.y))
+    x: Math.max(25, Math.min(875, transformed.x)),
+    y: Math.max(25, Math.min(695, transformed.y))
   };
 }
 
@@ -1310,7 +1364,8 @@ function renderSVG() {
 
   const step = historySteps[currentStepIdx];
   const masks = step.masks;
-  const outerSet = new Set(currentGraph.outer);
+  const outerSet = new Set(currentGraph.ring || currentGraph.outer);
+  const ringIdx = new Map((currentGraph.ring || []).map((v, k) => [v, k]));
 
   for (const [u, v] of currentGraph.edges) {
     const p1 = nodePositions[u], p2 = nodePositions[v];
@@ -1320,7 +1375,11 @@ function renderSVG() {
     line.setAttribute("x2", p2.x); line.setAttribute("y2", p2.y);
     const isConflict = popcount(masks[u]) === 1 && popcount(masks[v]) === 1 && masks[u] === masks[v];
     line.setAttribute("stroke", isConflict ? "#ef4444" : "#334155");
-    line.setAttribute("stroke-width", isConflict ? "3" : "1.4");
+    const L = currentGraph.ring ? currentGraph.ring.length : 0;
+    const dRing = ringIdx.has(u) && ringIdx.has(v) ? Math.abs(ringIdx.get(u) - ringIdx.get(v)) : -1;
+    const onRing = L > 3 && (dRing === 1 || dRing === L - 1);
+    if (onRing && !isConflict) line.setAttribute("stroke", "#0284c7");
+    line.setAttribute("stroke-width", isConflict ? "3" : (onRing ? "3.2" : "1.4"));
     svg.appendChild(line);
   }
 
@@ -1338,7 +1397,7 @@ function renderSVG() {
 
     const circle = document.createElementNS("http://www.w3.org/2000/svg", "circle");
     circle.setAttribute("cx", pos.x); circle.setAttribute("cy", pos.y);
-    circle.setAttribute("r", n === step.focusNode ? 18 : 15);
+    circle.setAttribute("r", n === step.focusNode ? 14.4 : 12);
 
     if (cnt === 1) {
       circle.setAttribute("fill", COLOR_HEX[bitToColor(m)]);
@@ -1348,7 +1407,11 @@ function renderSVG() {
       circle.setAttribute("fill", "#1e293b");
     }
 
-    if (n === currentGraph.i) {
+    if (currentGraph.fo && currentGraph.fo.includes(n)) {
+      circle.setAttribute("stroke", "#f59e0b");
+      circle.setAttribute("stroke-width", "3.5");
+      circle.setAttribute("stroke-dasharray", "5 3");
+    } else if (n === currentGraph.i && currentGraph.start && currentGraph.start[n] === 3 && !(currentGraph.ring || []).includes(n)) {
       circle.setAttribute("stroke", "#c084fc");
       circle.setAttribute("stroke-width", "3.5");
     } else if (outerSet.has(n)) {
@@ -1410,7 +1473,7 @@ function initSvgDragEvents() {
 
 window.resetLayout = function() {
   if (!currentGraph) return;
-  nodePositions = computeTutteLayout(currentGraph);
+  nodePositions = spreadLayout(computeTutteLayout(currentGraph), currentGraph);
   renderSVG();
 };
 
@@ -1432,7 +1495,14 @@ function updateUI() {
     localize(banner, "🎉 恭喜！你找到了單線零回溯反例！(" + lastStep.title + ") — 請點右上角「複製挑戰 / 反例分享網址」保存這張圖！");
   } else if (lastStep.status === "ok") {
     banner.className = "banner ok";
-    localize(banner, "✅ 挑戰結果：共 " + (historySteps.length - 1) + " 步完成推導！所有頂點合法 4-著色且通過逐邊驗證。");
+    let tail = "";
+    if (currentGraph.removedPoint) {
+      const used = new Set(currentGraph.removedNbrs.map(v => bitToColor(lastStep.masks[v])));
+      tail = used.size <= 3
+        ? "\n補回 " + currentGraph.removedPoint + "：外圈只用 " + used.size + " 色，可填第 " + [1,2,3,4].find(c => !used.has(c)) + " 色。"
+        : "\n⚠ 補回 " + currentGraph.removedPoint + " 失敗：外圈已用滿四色，r 無色可填（需外圈只用三色）。";
+    }
+    localize(banner, "✅ 挑戰結果：共 " + (historySteps.length - 1) + " 步完成推導！所有頂點合法 4-著色且通過逐邊驗證。" + tail);
   } else {
     banner.className = "banner";
   }
@@ -1448,21 +1518,22 @@ window.stepDelta = function(d) { window.stepTo(currentStepIdx + d); };
 
 window.rebuildHistory = function() {
   if (!currentGraph) return;
-  const showBranch=currentGraph.demo==="branch-closure";
-  historySteps=showBranch?branchDemo.history(currentGraph):solveGraphEngine(currentGraph,false);
-  currentStepIdx=showBranch?0:historySteps.length-1;
+  historySteps=solveGraphEngine(currentGraph,false);
+  currentStepIdx=historySteps.length-1;
   localize(document.getElementById("stats-indicator"),
     "頂點：" + Object.keys(nodePositions).length + " | 邊數：" + currentGraph.edges.length);
   updateUI();
 };
 
-window.loadCustomJson = function() {
+window.loadCustomJson = function(fromPreset) {
   const banner = document.getElementById("alert-banner");
   try {
     localize(document.getElementById("outer-note"), "");
     const editor = document.getElementById("json-input");
     const input = JSON.parse(editor.value);
-    const built = input && !Object.hasOwn(input,"outer") ? inferOuter(input) : null;
+    let built = input && !Object.hasOwn(input,"outer") ? inferOuter(input) : null;
+    if (built) {
+    }
     const obj = built ? built.graph : input;
     const err = validateGraph(obj);
     if (err) {
@@ -1471,7 +1542,7 @@ window.loadCustomJson = function() {
       return;
     }
     currentGraph = obj;
-    nodePositions = built ? built.layout : computeTutteLayout(obj);
+    nodePositions = spreadLayout(built && built.layout ? built.layout : computeTutteLayout(obj), obj);
     if (built) editor.value = JSON.stringify(obj,null,2);
     localize(document.getElementById("outer-note"), built?.note || "");
     window.rebuildHistory();
@@ -1484,7 +1555,7 @@ window.loadCustomJson = function() {
 window.loadPreset = function(key) {
   if (!PRESETS[key]) return;
   document.getElementById("json-input").value = JSON.stringify(PRESETS[key], null, 2);
-  window.loadCustomJson();
+  window.loadCustomJson(true);
 };
 
 window.copyShareUrl = function() {
